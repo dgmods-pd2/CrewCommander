@@ -1,0 +1,99 @@
+{
+	"menu_id" : "cd_options_menu",
+	"parent_menu_id" : "blt_options",
+	"title" : "cd_options_menu_title",
+	"description" : "cd_options_menu_desc",
+	"focus_changed_callback" : "CrewDeployablesChangedFocus",
+	"items" : [
+		{
+			"type" : "keybind",
+			"id" : "cd_keybind_deploy",
+			"title" : "cd_keybind_deploy_title",
+			"description" : "cd_keybind_deploy_desc",
+			"keybind_id" : "crew_deployables_deploy",
+			"run_in_game" : true,
+			"func" : "CrewDeployablesDeploy"
+		},
+		{
+			"type" : "divider",
+			"size" : 16
+		},
+		{
+			"type" : "multiple_choice",
+			"id" : "bot_1",
+			"title" : "cd_bot_1_title",
+			"description" : "cd_bot_desc",
+			"callback" : "CrewDeployablesSetBot1",
+			"items" : [
+				"cd_item_none",
+				"cd_item_doctor_bag",
+				"cd_item_ammo_bag",
+				"cd_item_grenade_crate",
+				"cd_item_first_aid_kit"
+			],
+			"value" : "bot_1"
+		},
+		{
+			"type" : "multiple_choice",
+			"id" : "bot_2",
+			"title" : "cd_bot_2_title",
+			"description" : "cd_bot_desc",
+			"callback" : "CrewDeployablesSetBot2",
+			"items" : [
+				"cd_item_none",
+				"cd_item_doctor_bag",
+				"cd_item_ammo_bag",
+				"cd_item_grenade_crate",
+				"cd_item_first_aid_kit"
+			],
+			"value" : "bot_2"
+		},
+		{
+			"type" : "multiple_choice",
+			"id" : "bot_3",
+			"title" : "cd_bot_3_title",
+			"description" : "cd_bot_desc",
+			"callback" : "CrewDeployablesSetBot3",
+			"items" : [
+				"cd_item_none",
+				"cd_item_doctor_bag",
+				"cd_item_ammo_bag",
+				"cd_item_grenade_crate",
+				"cd_item_first_aid_kit"
+			],
+			"value" : "bot_3"
+		},
+		{
+			"type" : "divider",
+			"size" : 20
+		},
+		{
+			"type" : "button",
+			"id" : "cd_upg_doctor_bag",
+			"title" : "cd_upg_doctor_bag_title",
+			"description" : "cd_upg_doctor_bag_desc",
+			"callback" : "CrewDeployablesUpgDoctorBag"
+		},
+		{
+			"type" : "button",
+			"id" : "cd_upg_ammo_bag",
+			"title" : "cd_upg_ammo_bag_title",
+			"description" : "cd_upg_ammo_bag_desc",
+			"callback" : "CrewDeployablesUpgAmmoBag"
+		},
+		{
+			"type" : "button",
+			"id" : "cd_upg_grenade_crate",
+			"title" : "cd_upg_grenade_crate_title",
+			"description" : "cd_upg_grenade_crate_desc",
+			"callback" : "CrewDeployablesUpgGrenadeCrate"
+		},
+		{
+			"type" : "button",
+			"id" : "cd_upg_first_aid_kit",
+			"title" : "cd_upg_first_aid_kit_title",
+			"description" : "cd_upg_first_aid_kit_desc",
+			"callback" : "CrewDeployablesUpgFirstAidKit"
+		}
+	]
+}

@@ -1,0 +1,390 @@
+_G.CrewDeployables = _G.CrewDeployables or {}
+CrewDeployables.path = ModPath
+CrewDeployables.save_path = SavePath .. "crew_deployables.json"
+
+-- Choice index -> deployable type
+CrewDeployables.TYPES = {
+	[1] = { id = "none",          label = "Nenhum" },
+	[2] = { id = "doctor_bag",    label = "Bolsa Medica" },
+	[3] = { id = "ammo_bag",      label = "Bolsa de Municao" },
+	[4] = { id = "grenade_crate", label = "Maleta de Arremessaveis" },
+	[5] = { id = "first_aid_kit", label = "First Aid Kit" }
+}
+
+-- Upgrade definitions per deployable (Levels 1 -> 2 -> 3)
+CrewDeployables.UPGRADE_DEFS = {
+	doctor_bag = {
+		name = "Bolsa Medica",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 bolsa, 2 cargas de cura" },
+			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Combat Doctor): 1 bolsa, 4 cargas de cura" },
+			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Aced): 2 bolsas por bot, 4 cargas cada" }
+		}
+	},
+	ammo_bag = {
+		name = "Bolsa de Municao",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, bullet_storm = 0, desc = "Nv.1 (Padrao): 1 bolsa, 200% de municao" },
+			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, bullet_storm = 0, desc = "Nv.2 (Extra Lead): 1 bolsa, 400% de municao" },
+			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, bullet_storm = 1, desc = "Nv.3 (Aced + Bulletstorm): 2 bolsas, 600% municao" }
+		}
+	},
+	grenade_crate = {
+		name = "Maleta de Arremessaveis",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 maleta padrao" },
+			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 maleta com carga extra" },
+			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 maletas por bot com carga maxima" }
+		}
+	},
+	first_aid_kit = {
+		name = "First Aid Kit",
+		levels = {
+			[1] = { cost = 0,      charges = 4,  upgrade_lvl = 0, desc = "Nv.1 (Padrao): 4 kits por bot" },
+			[2] = { cost = 250000, charges = 7,  upgrade_lvl = 1, desc = "Nv.2 (Uppers): 7 kits por bot + reducao de dano" },
+			[3] = { cost = 750000, charges = 14, upgrade_lvl = 2, desc = "Nv.3 (Uppers Aced): 14 kits + auto-reanimacao" }
+		}
+	}
+}
+
+CrewDeployables.settings = {
+	bot_1 = 2, -- Doctor Bag
+	bot_2 = 3, -- Ammo Bag
+	bot_3 = 5, -- First Aid Kit
+	upgrades = {
+		doctor_bag = 1,
+		ammo_bag = 1,
+		grenade_crate = 1,
+		first_aid_kit = 1
+	}
+}
+
+CrewDeployables.remaining = {}
+
+function CrewDeployables:load_settings()
+	local f = io.open(self.save_path, "r")
+	if f then
+		local ok, data = pcall(json.decode, f:read("*all"))
+		f:close()
+		if ok and type(data) == "table" then
+			for k, v in pairs(data) do
+				if k == "upgrades" and type(v) == "table" then
+					for uk, uv in pairs(v) do
+						self.settings.upgrades[uk] = math.clamp(tonumber(uv) or 1, 1, 3)
+					end
+				else
+					self.settings[k] = v
+				end
+			end
+		end
+	end
+end
+
+function CrewDeployables:save_settings()
+	local f = io.open(self.save_path, "w+")
+	if f then
+		f:write(json.encode(self.settings))
+		f:close()
+	end
+end
+
+function CrewDeployables:get_upgrade_level(deploy_id)
+	self.settings.upgrades = self.settings.upgrades or {}
+	return math.clamp(self.settings.upgrades[deploy_id] or 1, 1, 3)
+end
+
+function CrewDeployables:get_deploy_stats(deploy_id)
+	local def = self.UPGRADE_DEFS[deploy_id]
+	if not def then
+		return { charges = 0, upgrade_lvl = 0, bullet_storm = 0, desc = "" }
+	end
+	local lvl = self:get_upgrade_level(deploy_id)
+	return def.levels[lvl] or def.levels[1]
+end
+
+function CrewDeployables:open_upgrade_dialog(deploy_id)
+	local def = self.UPGRADE_DEFS[deploy_id]
+	if not def then
+		return
+	end
+	local cur_lvl = self:get_upgrade_level(deploy_id)
+	local cur_info = def.levels[cur_lvl]
+	local next_lvl = cur_lvl + 1
+	local next_info = def.levels[next_lvl]
+
+	if not next_info then
+		QuickMenu:new(
+			def.name .. " - Nivel Maximo",
+			cur_info.desc .. "\n\nEste equipamento ja esta evoluido ao maximo!",
+			{ { text = "OK", is_cancel_button = true } },
+			true
+		)
+		return
+	end
+
+	local cash = managers.money and managers.money:total() or 0
+	local cost = next_info.cost
+	local cost_str = managers.experience and managers.experience:cash_string(cost) or ("$" .. tostring(cost))
+	local cash_str = managers.experience and managers.experience:cash_string(cash) or ("$" .. tostring(cash))
+
+	local msg = string.format(
+		"Atual: %s\n\nProximo: %s\n\nCusto: %s\nSeu dinheiro (Spending Cash): %s",
+		cur_info.desc,
+		next_info.desc,
+		cost_str,
+		cash_str
+	)
+
+	if cash < cost then
+		QuickMenu:new(
+			"Evoluir " .. def.name,
+			msg .. "\n\nDinheiro insuficiente!",
+			{ { text = "Voltar", is_cancel_button = true } },
+			true
+		)
+		return
+	end
+
+	QuickMenu:new(
+		"Evoluir " .. def.name,
+		msg,
+		{
+			{
+				text = "Comprar (" .. cost_str .. ")",
+				callback = function()
+					if managers.money and managers.money:total() >= cost then
+						managers.money:deduct_from_spending(cost)
+						self.settings.upgrades[deploy_id] = next_lvl
+						self:save_settings()
+						self:reset_charges()
+						QuickMenu:new(
+							"Evolucao Concluida!",
+							def.name .. " agora esta no Nivel " .. tostring(next_lvl) .. "!\n" .. next_info.desc,
+							{ { text = "OK", is_cancel_button = true } },
+							true
+						)
+					end
+				end
+			},
+			{ text = "Cancelar", is_cancel_button = true }
+		},
+		true
+	)
+end
+
+function CrewDeployables:reset_charges()
+	local function get_charges(choice_idx)
+		local t = self.TYPES[choice_idx]
+		if not t or t.id == "none" then
+			return 0
+		end
+		return self:get_deploy_stats(t.id).charges
+	end
+	self.remaining = {
+		[1] = get_charges(self.settings.bot_1),
+		[2] = get_charges(self.settings.bot_2),
+		[3] = get_charges(self.settings.bot_3)
+	}
+end
+
+function CrewDeployables:notify(msg, color)
+	if managers.chat and managers.chat._receive_message then
+		managers.chat:_receive_message(1, "Crew Commander", msg, color or Color(0.52, 1, 0))
+	end
+end
+
+function CrewDeployables:get_bot_list()
+	local bots = {}
+	local groupai = managers.groupai and managers.groupai:state()
+	if not groupai or not groupai._ai_criminals then
+		return bots
+	end
+	for _, record in pairs(groupai._ai_criminals) do
+		if record and alive(record.unit) then
+			table.insert(bots, record.unit)
+		end
+	end
+	table.sort(bots, function(a, b)
+		return tostring(a:key()) < tostring(b:key())
+	end)
+	return bots
+end
+
+function CrewDeployables:spawn_deployable(deploy_id, pos, rot, peer_id)
+	local stats = self:get_deploy_stats(deploy_id)
+	local upg = stats.upgrade_lvl or 0
+	if deploy_id == "doctor_bag" and DoctorBagBase then
+		return DoctorBagBase.spawn(pos, rot, upg, peer_id)
+	elseif deploy_id == "ammo_bag" and AmmoBagBase then
+		return AmmoBagBase.spawn(pos, rot, upg, peer_id, stats.bullet_storm or 0)
+	elseif deploy_id == "grenade_crate" and GrenadeCrateBase then
+		return GrenadeCrateBase.spawn(pos, rot, upg, peer_id)
+	elseif deploy_id == "first_aid_kit" and FirstAidKitBase then
+		return FirstAidKitBase.spawn(pos, rot, upg, peer_id)
+	end
+end
+
+function CrewDeployables:deploy_from_bot()
+	if not Network or not Network:is_server() then
+		self:notify("Apenas o Host pode solicitar equipamentos dos bots.", Color.yellow)
+		return
+	end
+
+	local player = managers.player and managers.player:player_unit()
+	if not alive(player) then
+		return
+	end
+
+	if not next(self.remaining) then
+		self:reset_charges()
+	end
+
+	local bots = self:get_bot_list()
+	if #bots == 0 then
+		self:notify("Nenhum bot disponivel na partida.", Color.yellow)
+		return
+	end
+
+	local cam = player:camera()
+	local from = cam:position()
+	local to = from + cam:forward() * 1500
+	local ray = World:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("world_geometry"))
+	local target_pos = ray and ray.position or player:position()
+
+	local best_idx, best_unit, best_dis
+	for idx = 1, math.min(#bots, 3) do
+		local unit = bots[idx]
+		local rem = self.remaining[idx] or 0
+		local cfg = self.TYPES[self.settings["bot_" .. idx]]
+		if rem > 0 and cfg and cfg.id ~= "none" and alive(unit) then
+			local dmg = unit:character_damage()
+			if not dmg or (not dmg:arrested() and not dmg:bleed_out() and not dmg:fatal()) then
+				local dis = mvector3.distance(unit:position(), target_pos)
+				if not best_dis or dis < best_dis then
+					best_idx = idx
+					best_unit = unit
+					best_dis = dis
+				end
+			end
+		end
+	end
+
+	if not best_idx then
+		self:notify("Nenhum bot livre possui cargas restantes.", Color.yellow)
+		return
+	end
+
+	local cfg = self.TYPES[self.settings["bot_" .. best_idx]]
+	local lvl = self:get_upgrade_level(cfg.id)
+	local peer_id = managers.network and managers.network:session() and managers.network:session():local_peer() and managers.network:session():local_peer():id() or 1
+	local rot = Rotation(cam:rotation():yaw(), 0, 0)
+
+	local spawned = self:spawn_deployable(cfg.id, target_pos, rot, peer_id)
+	if spawned then
+		self.remaining[best_idx] = (self.remaining[best_idx] or 1) - 1
+		if best_unit:sound() then
+			best_unit:sound():say("r03x_sin", true)
+		end
+		self:notify(string.format("Bot %d colocou %s Nv.%d (%d restante).", best_idx, cfg.label, lvl, self.remaining[best_idx]), Color(0.52, 1, 0))
+	end
+end
+
+function CrewDeployables:send_bot_to_nearest_objective(preferred_bot)
+	if not Network or not Network:is_server() then
+		self:notify("Apenas o Host pode enviar bots para objetivos.", Color.yellow)
+		return false
+	end
+	if not _G.Keepers or not Keepers.is_unit_interactable or not Keepers.get_special_objective then
+		self:notify("Keepers precisa estar ativo para interagir com objetivos.", Color.yellow)
+		return false
+	end
+
+	local player = managers.player and managers.player:player_unit()
+	if not alive(player) then
+		return false
+	end
+
+	local bots = {}
+	if alive(preferred_bot) then
+		table.insert(bots, preferred_bot)
+	else
+		for _, b in ipairs(self:get_bot_list()) do
+			local dmg = b:character_damage()
+			if not dmg or (not dmg:arrested() and not dmg:bleed_out() and not dmg:fatal() and not dmg:need_revive()) then
+				table.insert(bots, b)
+			end
+		end
+	end
+
+	if #bots == 0 then
+		self:notify("Nenhum bot livre disponivel.", Color.yellow)
+		return false
+	end
+
+	local interactive_units = managers.interaction and managers.interaction._interactive_units or {}
+	local best_unit, best_bot, best_score
+
+	for _, int_unit in ipairs(interactive_units) do
+		if alive(int_unit) and int_unit:slot() ~= 14 and Keepers:is_unit_interactable(int_unit) then
+			local inter = int_unit:interaction()
+			local td = inter and inter.tweak_data or ""
+			if td ~= "revive" and td ~= "free" and td ~= "intimidate" and td ~= "hostage_trade" and not td:match("carry_drop$") then
+				local ipos = inter:interact_position()
+				if ipos and not Keepers:is_interactable_unit_assigned(int_unit) then
+					local is_priority = td:match("jammed") or td:match("drill") or td:match("lance") or td:match("saw") or td:match("hack") or td:match("timelock") or td:match("circuit") or td:match("resume") or td:match("restart")
+					local weight = is_priority and 0.1 or 1.0
+					for _, bot_unit in ipairs(bots) do
+						local score = mvector3.distance(bot_unit:position(), ipos) * weight
+						if not best_score or score < best_score then
+							best_score = score
+							best_unit = int_unit
+							best_bot = bot_unit
+						end
+					end
+				end
+			end
+		end
+	end
+
+	if not best_unit or not alive(best_bot) then
+		self:notify("Nenhum objetivo disponivel para interagir encontrado.", Color.yellow)
+		return false
+	end
+
+	local so = Keepers:get_special_objective(best_bot, false, nil, nil, best_unit)
+	if not so then
+		self:notify("Nao foi possivel gerar rota ate o objetivo.", Color.yellow)
+		return false
+	end
+
+	-- Clear keeper stay state so the bot runs freely to the objective and returns to follow the player
+	local ub = best_bot:base()
+	if ub then
+		ub.kpr_is_keeper = false
+		ub.kpr_keep_position = nil
+		ub.kpr_anchor_position = nil
+		ub.kpr_mode = 1
+	end
+	local brain = best_bot:brain()
+	if brain and brain._logic_data then
+		brain._logic_data.kpr_is_keeper = false
+		brain._logic_data.kpr_keep_position = nil
+		brain._logic_data.kpr_mode = 1
+	end
+
+	so.followup_objective = {
+		type = "follow",
+		scan = true,
+		follow_unit = player
+	}
+	brain:set_objective(so)
+
+	if best_bot:sound() then
+		best_bot:sound():say("r03x_sin", true)
+	end
+	self:notify("Bot enviado para o objetivo mais proximo! Voltara a seguir ao concluir.", Color(0.52, 1, 0))
+	return true
+end
+
+CrewDeployables:load_settings()
+CrewDeployables:reset_charges()

@@ -1,0 +1,30 @@
+{
+	"cd_options_menu_title" : "Crew Commander (Equipe IA)",
+	"cd_options_menu_desc"  : "Comandos taticos, utilitarios dos bots, loja de evolucoes e envio rapido para objetivos (Alt + F).",
+
+	"cd_keybind_deploy_title" : "Solicitar equipamento do Bot",
+	"cd_keybind_deploy_desc"  : "Mire no chao (ate 15m) e aperte para o bot mais proximo com carga colocar o equipamento dele.",
+
+	"cd_bot_1_title" : "Bot 1 - Utilitario",
+	"cd_bot_2_title" : "Bot 2 - Utilitario",
+	"cd_bot_3_title" : "Bot 3 - Utilitario",
+	"cd_bot_desc"  : "Define qual equipamento este bot levara para o golpe.",
+
+	"cd_item_none" : "Nenhum",
+	"cd_item_doctor_bag" : "Bolsa Medica",
+	"cd_item_ammo_bag" : "Bolsa de Municao",
+	"cd_item_grenade_crate" : "Maleta de Arremessaveis",
+	"cd_item_first_aid_kit" : "First Aid Kit",
+
+	"cd_upg_doctor_bag_title" : "[Loja] Evoluir Bolsa Medica",
+	"cd_upg_doctor_bag_desc"  : "Nv.1 (2 cargas) -> Nv.2 (4 cargas) -> Nv.3 (2 bolsas x 4 cargas).",
+
+	"cd_upg_ammo_bag_title" : "[Loja] Evoluir Bolsa de Municao",
+	"cd_upg_ammo_bag_desc"  : "Nv.1 (200%) -> Nv.2 (400%) -> Nv.3 (2 bolsas x 600% + Bulletstorm).",
+
+	"cd_upg_grenade_crate_title" : "[Loja] Evoluir Maleta de Arremessaveis",
+	"cd_upg_grenade_crate_desc"  : "Nv.1 (1 maleta) -> Nv.2 (+1 carga extra) -> Nv.3 (2 maletas carga maxima).",
+
+	"cd_upg_first_aid_kit_title" : "[Loja] Evoluir First Aid Kit",
+	"cd_upg_first_aid_kit_desc"  : "Nv.1 (4 kits) -> Nv.2 (7 kits + reducao dano) -> Nv.3 (14 kits + Uppers Aced)."
+}
