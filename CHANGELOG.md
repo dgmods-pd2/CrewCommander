@@ -1,5 +1,9 @@
 # Changelog — Crew Commander [DG Fork]
 
+## [1.2.0] - 2026-11-27
+### Adicionado
+- **Suporte Completo para Clientes (Co-op):** Agora o amigo/cliente também pode usar a hotkey de deployable dos bots e o despacho rápido para objetivos (`Alt + F`), enviando a solicitação para o Host via `LuaNetworking` (`CrewCmd_Deploy` / `CrewCmd_Obj`) e recebendo notificações de volta (`CrewCmd_Notify`). No `Alt + F`, o bot retorna automaticamente para seguir o jogador que deu a ordem.
+
 ## [1.1.0] - 2026-11-27
 ### Adicionado
 - Ícone oficial do mod (`logo.png`) exibido no gerenciador de mods do SuperBLT.

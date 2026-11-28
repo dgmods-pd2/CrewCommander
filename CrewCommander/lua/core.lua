@@ -187,7 +187,13 @@ function CrewDeployables:reset_charges()
 	}
 end
 
-function CrewDeployables:notify(msg, color)
+function CrewDeployables:notify(msg, color, target_peer_id)
+	if target_peer_id and target_peer_id ~= 1 and Network and Network:is_server() then
+		if LuaNetworking and LuaNetworking.SendToPeer then
+			LuaNetworking:SendToPeer(target_peer_id, "CrewCmd_Notify", tostring(msg))
+		end
+		return
+	end
 	if managers.chat and managers.chat._receive_message then
 		managers.chat:_receive_message(1, "Crew Commander", msg, color or Color(0.52, 1, 0))
 	end
@@ -224,14 +230,26 @@ function CrewDeployables:spawn_deployable(deploy_id, pos, rot, peer_id)
 	end
 end
 
-function CrewDeployables:deploy_from_bot()
+function CrewDeployables:deploy_from_bot(remote_pos, remote_yaw, sender_peer_id)
 	if not Network or not Network:is_server() then
-		self:notify("Apenas o Host pode solicitar equipamentos dos bots.", Color.yellow)
+		local player = managers.player and managers.player:player_unit()
+		if not alive(player) then
+			return
+		end
+		local cam = player:camera()
+		local from = cam:position()
+		local to = from + cam:forward() * 1500
+		local ray = World:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("world_geometry"))
+		local target_pos = ray and ray.position or player:position()
+		local yaw = cam:rotation():yaw()
+		if LuaNetworking and LuaNetworking.SendToPeer then
+			LuaNetworking:SendToPeer(1, "CrewCmd_Deploy", string.format("%.2f,%.2f,%.2f,%.2f", target_pos.x, target_pos.y, target_pos.z, yaw))
+		end
 		return
 	end
 
 	local player = managers.player and managers.player:player_unit()
-	if not alive(player) then
+	if not alive(player) and not remote_pos then
 		return
 	end
 
@@ -241,15 +259,20 @@ function CrewDeployables:deploy_from_bot()
 
 	local bots = self:get_bot_list()
 	if #bots == 0 then
-		self:notify("Nenhum bot disponivel na partida.", Color.yellow)
+		self:notify("Nenhum bot disponivel na partida.", Color.yellow, sender_peer_id)
 		return
 	end
 
-	local cam = player:camera()
-	local from = cam:position()
-	local to = from + cam:forward() * 1500
-	local ray = World:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("world_geometry"))
-	local target_pos = ray and ray.position or player:position()
+	local target_pos = remote_pos
+	local yaw = remote_yaw
+	if not target_pos then
+		local cam = player:camera()
+		local from = cam:position()
+		local to = from + cam:forward() * 1500
+		local ray = World:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("world_geometry"))
+		target_pos = ray and ray.position or player:position()
+		yaw = yaw or cam:rotation():yaw()
+	end
 
 	local best_idx, best_unit, best_dis
 	for idx = 1, math.min(#bots, 3) do
@@ -270,14 +293,14 @@ function CrewDeployables:deploy_from_bot()
 	end
 
 	if not best_idx then
-		self:notify("Nenhum bot livre possui cargas restantes.", Color.yellow)
+		self:notify("Nenhum bot livre possui cargas restantes.", Color.yellow, sender_peer_id)
 		return
 	end
 
 	local cfg = self.TYPES[self.settings["bot_" .. best_idx]]
 	local lvl = self:get_upgrade_level(cfg.id)
-	local peer_id = managers.network and managers.network:session() and managers.network:session():local_peer() and managers.network:session():local_peer():id() or 1
-	local rot = Rotation(cam:rotation():yaw(), 0, 0)
+	local peer_id = sender_peer_id or (managers.network and managers.network:session() and managers.network:session():local_peer() and managers.network:session():local_peer():id()) or 1
+	local rot = Rotation(yaw or 0, 0, 0)
 
 	local spawned = self:spawn_deployable(cfg.id, target_pos, rot, peer_id)
 	if spawned then
@@ -285,21 +308,25 @@ function CrewDeployables:deploy_from_bot()
 		if best_unit:sound() then
 			best_unit:sound():say("r03x_sin", true)
 		end
-		self:notify(string.format("Bot %d colocou %s Nv.%d (%d restante).", best_idx, cfg.label, lvl, self.remaining[best_idx]), Color(0.52, 1, 0))
+		self:notify(string.format("Bot %d colocou %s Nv.%d (%d restante).", best_idx, cfg.label, lvl, self.remaining[best_idx]), Color(0.52, 1, 0), sender_peer_id)
 	end
 end
 
-function CrewDeployables:send_bot_to_nearest_objective(preferred_bot)
+function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_unit, sender_peer_id)
 	if not Network or not Network:is_server() then
-		self:notify("Apenas o Host pode enviar bots para objetivos.", Color.yellow)
+		local bot_id = alive(preferred_bot) and preferred_bot:id() or 0
+		if LuaNetworking and LuaNetworking.SendToPeer then
+			LuaNetworking:SendToPeer(1, "CrewCmd_Obj", tostring(bot_id))
+			return true
+		end
 		return false
 	end
 	if not _G.Keepers or not Keepers.is_unit_interactable or not Keepers.get_special_objective then
-		self:notify("Keepers precisa estar ativo para interagir com objetivos.", Color.yellow)
+		self:notify("Keepers precisa estar ativo para interagir com objetivos.", Color.yellow, sender_peer_id)
 		return false
 	end
 
-	local player = managers.player and managers.player:player_unit()
+	local player = alive(requester_unit) and requester_unit or (managers.player and managers.player:player_unit())
 	if not alive(player) then
 		return false
 	end
@@ -347,13 +374,13 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot)
 	end
 
 	if not best_unit or not alive(best_bot) then
-		self:notify("Nenhum objetivo disponivel para interagir encontrado.", Color.yellow)
+		self:notify("Nenhum objetivo disponivel para interagir encontrado.", Color.yellow, sender_peer_id)
 		return false
 	end
 
 	local so = Keepers:get_special_objective(best_bot, false, nil, nil, best_unit)
 	if not so then
-		self:notify("Nao foi possivel gerar rota ate o objetivo.", Color.yellow)
+		self:notify("Nao foi possivel gerar rota ate o objetivo.", Color.yellow, sender_peer_id)
 		return false
 	end
 
@@ -382,9 +409,35 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot)
 	if best_bot:sound() then
 		best_bot:sound():say("r03x_sin", true)
 	end
-	self:notify("Bot enviado para o objetivo mais proximo! Voltara a seguir ao concluir.", Color(0.52, 1, 0))
+	self:notify("Bot enviado para o objetivo mais proximo! Voltara a seguir ao concluir.", Color(0.52, 1, 0), sender_peer_id)
 	return true
 end
+
+Hooks:Add("NetworkReceivedData", "CrewDeployables_NetRecv", function(sender, messageType, data)
+	if messageType == "CrewCmd_Deploy" and Network and Network:is_server() then
+		local x, y, z, yaw = tostring(data):match("([^,]+),([^,]+),([^,]+),([^,]+)")
+		x, y, z, yaw = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw)
+		if x and y and z then
+			CrewDeployables:deploy_from_bot(Vector3(x, y, z), yaw or 0, sender)
+		end
+	elseif messageType == "CrewCmd_Obj" and Network and Network:is_server() then
+		local peer = managers.network and managers.network:session() and managers.network:session():peer(sender)
+		local peer_unit = peer and peer:unit()
+		local target_id = tonumber(data) or 0
+		local preferred_bot
+		if target_id > 0 then
+			for _, b in ipairs(CrewDeployables:get_bot_list()) do
+				if alive(b) and b:id() == target_id then
+					preferred_bot = b
+					break
+				end
+			end
+		end
+		CrewDeployables:send_bot_to_nearest_objective(preferred_bot, peer_unit, sender)
+	elseif messageType == "CrewCmd_Notify" and sender == 1 and Network and Network:is_client() then
+		CrewDeployables:notify(tostring(data))
+	end
+end)
 
 CrewDeployables:load_settings()
 CrewDeployables:reset_charges()
