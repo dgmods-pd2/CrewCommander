@@ -326,25 +326,45 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 		return false
 	end
 
+	if sender_peer_id and not alive(requester_unit) then
+		return false
+	end
 	local player = alive(requester_unit) and requester_unit or (managers.player and managers.player:player_unit())
 	if not alive(player) then
 		return false
 	end
 
+	local function is_bot_free_for_obj(b)
+		if not alive(b) then
+			return false
+		end
+		if Keepers.can_change_state and not Keepers:can_change_state(b) then
+			return false
+		end
+		local dmg = b:character_damage()
+		if dmg and ((dmg.arrested and dmg:arrested()) or (dmg.bleed_out and dmg:bleed_out()) or (dmg.fatal and dmg:fatal()) or (dmg.need_revive and dmg:need_revive())) then
+			return false
+		end
+		local obj = b:brain() and b:brain():objective()
+		if obj and (obj.type == "revive" or obj.type == "act") then
+			return false
+		end
+		return true
+	end
+
 	local bots = {}
-	if alive(preferred_bot) then
+	if is_bot_free_for_obj(preferred_bot) then
 		table.insert(bots, preferred_bot)
 	else
 		for _, b in ipairs(self:get_bot_list()) do
-			local dmg = b:character_damage()
-			if not dmg or (not dmg:arrested() and not dmg:bleed_out() and not dmg:fatal() and not dmg:need_revive()) then
+			if is_bot_free_for_obj(b) then
 				table.insert(bots, b)
 			end
 		end
 	end
 
 	if #bots == 0 then
-		self:notify("Nenhum bot livre disponivel.", Color.yellow)
+		self:notify("Nenhum bot livre disponivel.", Color.yellow, sender_peer_id)
 		return false
 	end
 
@@ -357,15 +377,17 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 			local td = inter and inter.tweak_data or ""
 			if td ~= "revive" and td ~= "free" and td ~= "intimidate" and td ~= "hostage_trade" and not td:match("carry_drop$") then
 				local ipos = inter:interact_position()
-				if ipos and not Keepers:is_interactable_unit_assigned(int_unit) then
+				if ipos then
 					local is_priority = td:match("jammed") or td:match("drill") or td:match("lance") or td:match("saw") or td:match("hack") or td:match("timelock") or td:match("circuit") or td:match("resume") or td:match("restart")
 					local weight = is_priority and 0.1 or 1.0
 					for _, bot_unit in ipairs(bots) do
-						local score = mvector3.distance(bot_unit:position(), ipos) * weight
-						if not best_score or score < best_score then
-							best_score = score
-							best_unit = int_unit
-							best_bot = bot_unit
+						if not Keepers:is_interactable_unit_assigned(int_unit, bot_unit) then
+							local score = mvector3.distance(bot_unit:position(), ipos) * weight
+							if not best_score or score < best_score then
+								best_score = score
+								best_unit = int_unit
+								best_bot = bot_unit
+							end
 						end
 					end
 				end
@@ -384,26 +406,24 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 		return false
 	end
 
-	-- Clear keeper stay state so the bot runs freely to the objective and returns to follow the player
+	-- Release keeper stay state cleanly and preserve melee-coated followup chains
 	local ub = best_bot:base()
-	if ub then
-		ub.kpr_is_keeper = false
-		ub.kpr_keep_position = nil
-		ub.kpr_anchor_position = nil
-		ub.kpr_mode = 1
+	if ub and ub.kpr_is_keeper and Keepers.send_state and Keepers.get_lua_networking_text then
+		Keepers:send_state(best_bot, Keepers:get_lua_networking_text(sender_peer_id or 1, best_bot, 1), false)
 	end
 	local brain = best_bot:brain()
-	if brain and brain._logic_data then
-		brain._logic_data.kpr_is_keeper = false
-		brain._logic_data.kpr_keep_position = nil
-		brain._logic_data.kpr_mode = 1
+	so.kpr_ordered_by_peer_id = sender_peer_id or 1
+	local tail = so
+	while tail.followup_objective do
+		tail = tail.followup_objective
 	end
-
-	so.followup_objective = {
-		type = "follow",
-		scan = true,
-		follow_unit = player
-	}
+	if tail.type ~= "follow" then
+		tail.followup_objective = {
+			type = "follow",
+			scan = true,
+			follow_unit = player
+		}
+	end
 	brain:set_objective(so)
 
 	if best_bot:sound() then
