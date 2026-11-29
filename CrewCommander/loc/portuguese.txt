@@ -5,6 +5,9 @@
 	"cd_keybind_deploy_title" : "Solicitar equipamento do Bot",
 	"cd_keybind_deploy_desc"  : "Mire no chao (ate 15m) e aperte para o bot mais proximo com carga colocar o equipamento dele.",
 
+	"cd_keybind_bag_collect_title" : "Modo Recolhimento de Bags",
+	"cd_keybind_bag_collect_desc"  : "Ativa/desativa o recolhimento continuo de loot (empacota e joga no chao) no bot mirado ou no bot livre mais proximo.",
+
 	"cd_bot_1_title" : "Bot 1 - Utilitario",
 	"cd_bot_2_title" : "Bot 2 - Utilitario",
 	"cd_bot_3_title" : "Bot 3 - Utilitario",

@@ -5,6 +5,9 @@
 	"cd_keybind_deploy_title" : "Request Bot Deployable",
 	"cd_keybind_deploy_desc"  : "Aim at the ground (up to 15m) and press to make the closest available bot place their deployable.",
 
+	"cd_keybind_bag_collect_title" : "Bag Collection Mode",
+	"cd_keybind_bag_collect_desc"  : "Toggles continuous loot bagging (packs and drops bags on the ground) on the aimed bot or closest free bot.",
+
 	"cd_bot_1_title" : "Bot 1 - Deployable",
 	"cd_bot_2_title" : "Bot 2 - Deployable",
 	"cd_bot_3_title" : "Bot 3 - Deployable",

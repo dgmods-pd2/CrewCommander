@@ -15,6 +15,15 @@
 			"func" : "CrewDeployablesDeploy"
 		},
 		{
+			"type" : "keybind",
+			"id" : "cd_keybind_bag_collect",
+			"title" : "cd_keybind_bag_collect_title",
+			"description" : "cd_keybind_bag_collect_desc",
+			"keybind_id" : "crew_deployables_bag_collect",
+			"run_in_game" : true,
+			"func" : "CrewDeployablesBagCollect"
+		},
+		{
 			"type" : "divider",
 			"size" : 16
 		},
