@@ -17,7 +17,7 @@ if type(orig_pre_destroy) == "function" then
 			local orig_disable_laser = CopActionShoot.disable_sniper_laser
 			if type(orig_disable_laser) == "function" then
 				function CopActionShoot:disable_sniper_laser(...)
-					if self._is_server and self._active_laser and not alive(self._weapon_base) then
+					if self._is_server and self._active_laser and (not self._weapon_base or not alive(self._weapon_unit)) then
 						self._active_laser = nil
 						return
 					end
