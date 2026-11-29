@@ -312,6 +312,271 @@ function CrewDeployables:deploy_from_bot(remote_pos, remote_yaw, sender_peer_id)
 	end
 end
 
+CrewDeployables.bag_collectors = CrewDeployables.bag_collectors or {}
+
+function CrewDeployables:is_bag_loot_unit(int_unit)
+	if not alive(int_unit) or int_unit:slot() == 14 then
+		return false
+	end
+	local inter = int_unit:interaction()
+	if not inter or not inter:active() or inter:disabled() then
+		return false
+	end
+	local td = inter.tweak_data or ""
+	if td == "" or td:match("carry_drop$") or td == "revive" or td == "free" or td == "intimidate" or td == "hostage_trade" then
+		return false
+	end
+	local td_data = tweak_data.interaction and tweak_data.interaction[td]
+	if (CarryInteractionExt and getmetatable(inter) == CarryInteractionExt) or (td_data and td_data.carry_id ~= nil) then
+		return true
+	end
+	return td:match("^hold_take_") or td:match("money_wrap") or td:match("gold_pile") or td:match("jewelry") or td:match("diamonds") or td:match("painting") or td:match("coke") or td:match("meth") or td:match("weapon_case") or td:match("artifact") or td:match("safe_loot") or td:match("samurai") or td:match("turret") or td:match("evidence") or td:match("present")
+end
+
+local function set_chain_no_interrupt(obj)
+	local node = obj
+	while node do
+		if node.type == "act" then
+			node.interrupt_health = 0
+			node.interrupt_dis = 0
+		end
+		node = node.followup_objective
+	end
+end
+
+function CrewDeployables:stop_bag_collection(bot_unit, reason)
+	if not alive(bot_unit) then
+		return
+	end
+	local bot_key = bot_unit:key()
+	local state = self.bag_collectors[bot_key]
+	self.bag_collectors[bot_key] = nil
+	if not state then
+		return
+	end
+
+	local mov = bot_unit:movement()
+	if mov and mov.carrying_bag and mov:carrying_bag() and mov.throw_bag then
+		mov:throw_bag(bot_unit)
+	end
+
+	local brain = bot_unit:brain()
+	if brain then
+		if state.saved_keeper_state then
+			brain:set_objective(state.saved_keeper_state)
+		elseif alive(state.player_unit) then
+			brain:set_objective({
+				type = "follow",
+				scan = true,
+				follow_unit = state.player_unit
+			})
+		else
+			brain:set_objective(nil)
+		end
+	end
+
+	if reason == "completed" then
+		self:notify("Recolhimento de bags concluido! Todas as pilhas foram empacotadas.", Color(0.52, 1, 0), state.sender_peer_id)
+	elseif reason == "cancelled" then
+		self:notify("Modo recolhimento de bags desativado.", Color.yellow, state.sender_peer_id)
+	end
+end
+
+function CrewDeployables:dispatch_next_bag_loot(bot_unit)
+	if not alive(bot_unit) then
+		return
+	end
+	local bot_key = bot_unit:key()
+	local state = self.bag_collectors[bot_key]
+	if not state then
+		return
+	end
+
+	local dmg = bot_unit:character_damage()
+	if dmg and ((dmg.arrested and dmg:arrested()) or (dmg.bleed_out and dmg:bleed_out()) or (dmg.fatal and dmg:fatal()) or (dmg.need_revive and dmg:need_revive()) or (dmg.dead and dmg:dead())) then
+		self:stop_bag_collection(bot_unit, "downed")
+		return
+	end
+
+	local mov = bot_unit:movement()
+	if mov and mov.carrying_bag and mov:carrying_bag() and mov.throw_bag then
+		mov:throw_bag(bot_unit)
+	end
+
+	local interactive_units = managers.interaction and managers.interaction._interactive_units or {}
+	local bot_pos = bot_unit:position()
+	local best_unit, best_dist
+
+	for _, int_unit in ipairs(interactive_units) do
+		if self:is_bag_loot_unit(int_unit) and not state.failed_units[int_unit:key()] and Keepers:is_unit_interactable(int_unit, bot_unit) then
+			if not Keepers:is_interactable_unit_assigned(int_unit, bot_unit) then
+				local ipos = int_unit:interaction():interact_position()
+				if ipos and mvector3.distance(state.anchor_pos, ipos) <= 3000 then
+					local d = mvector3.distance(bot_pos, ipos)
+					if not best_dist or d < best_dist then
+						best_dist = d
+						best_unit = int_unit
+					end
+				end
+			end
+		end
+	end
+
+	if not best_unit then
+		self:stop_bag_collection(bot_unit, "completed")
+		return
+	end
+
+	local so = Keepers:get_special_objective(bot_unit, false, nil, nil, best_unit)
+	if not so then
+		state.failed_units[best_unit:key()] = true
+		DelayedCalls:Add("CC_BagCollect_" .. tostring(bot_key), 0.2, function()
+			CrewDeployables:dispatch_next_bag_loot(bot_unit)
+		end)
+		return
+	end
+
+	set_chain_no_interrupt(so)
+	so.kpr_ordered_by_peer_id = state.sender_peer_id or 1
+
+	local tail = so
+	while tail.followup_objective do
+		tail = tail.followup_objective
+	end
+
+	local orig_complete = tail.complete_clbk
+	tail.complete_clbk = function(...)
+		if orig_complete then
+			orig_complete(...)
+		end
+		if alive(bot_unit) then
+			local m = bot_unit:movement()
+			if m and m.carrying_bag and m:carrying_bag() and m.throw_bag then
+				m:throw_bag(bot_unit)
+			end
+		end
+		DelayedCalls:Add("CC_BagCollect_" .. tostring(bot_key), 0.15, function()
+			CrewDeployables:dispatch_next_bag_loot(bot_unit)
+		end)
+	end
+
+	local orig_fail = tail.fail_clbk
+	local failed_key = best_unit:key()
+	tail.fail_clbk = function(...)
+		if orig_fail then
+			orig_fail(...)
+		end
+		if CrewDeployables.bag_collectors[bot_key] then
+			CrewDeployables.bag_collectors[bot_key].failed_units[failed_key] = true
+			DelayedCalls:Add("CC_BagCollect_" .. tostring(bot_key), 0.25, function()
+				CrewDeployables:dispatch_next_bag_loot(bot_unit)
+			end)
+		end
+	end
+
+	tail.followup_objective = {
+		type = "stop",
+		pos = mvector3.copy(bot_pos),
+		scan = true
+	}
+
+	bot_unit:brain():set_objective(so)
+end
+
+function CrewDeployables:toggle_bag_collection_mode(preferred_bot, peer_unit, sender_peer_id)
+	local player = peer_unit or (managers.player and managers.player:player_unit())
+	if not alive(player) then
+		return false
+	end
+
+	if Network and Network:is_client() then
+		local bot_id = alive(preferred_bot) and preferred_bot:id() or 0
+		if LuaNetworking and LuaNetworking.SendToPeer then
+			LuaNetworking:SendToPeer(1, "CrewCmd_BagCollect", tostring(bot_id))
+			return true
+		end
+		return false
+	end
+
+	if not _G.Keepers or not Keepers.is_unit_interactable or not Keepers.get_special_objective then
+		self:notify("Keepers nao encontrado.", Color.red, sender_peer_id)
+		return false
+	end
+
+	if alive(preferred_bot) and self.bag_collectors[preferred_bot:key()] then
+		self:stop_bag_collection(preferred_bot, "cancelled")
+		return true
+	end
+
+	local function is_bot_free(b)
+		if not alive(b) then return false end
+		local dmg = b:character_damage()
+		if dmg and ((dmg.arrested and dmg:arrested()) or (dmg.bleed_out and dmg:bleed_out()) or (dmg.fatal and dmg:fatal()) or (dmg.need_revive and dmg:need_revive())) then
+			return false
+		end
+		local brain = b:brain()
+		local obj = brain and brain:objective()
+		if obj and (obj.type == "revive" or obj.type == "act") then
+			return false
+		end
+		return true
+	end
+
+	local target_bot
+	if is_bot_free(preferred_bot) then
+		target_bot = preferred_bot
+	else
+		local best_d
+		local ppos = player:position()
+		for _, b in ipairs(self:get_bot_list()) do
+			if alive(b) and self.bag_collectors[b:key()] then
+				self:stop_bag_collection(b, "cancelled")
+				return true
+			end
+			if is_bot_free(b) then
+				local d = mvector3.distance(ppos, b:position())
+				if not best_d or d < best_d then
+					best_d = d
+					target_bot = b
+				end
+			end
+		end
+	end
+
+	if not alive(target_bot) then
+		self:notify("Nenhum bot livre disponivel para recolher bags.", Color.yellow, sender_peer_id)
+		return false
+	end
+
+	local ub = target_bot:base()
+	local saved_keeper_state
+	if ub and ub.kpr_is_keeper and ub.kpr_keep_position and (ub.kpr_mode or 1) ~= 1 and Keepers.make_restore_keeper_state_objective then
+		saved_keeper_state = Keepers:make_restore_keeper_state_objective(target_bot)
+		if saved_keeper_state and saved_keeper_state.kpr_keep_position then
+			saved_keeper_state.kpr_keep_position = mvector3.copy(saved_keeper_state.kpr_keep_position)
+		end
+	end
+
+	if ub and ub.kpr_is_keeper and Keepers.send_state and Keepers.get_lua_networking_text then
+		Keepers:send_state(target_bot, Keepers:get_lua_networking_text(sender_peer_id or 1, target_bot, 1), false)
+	end
+
+	self.bag_collectors[target_bot:key()] = {
+		anchor_pos = mvector3.copy(player:position()),
+		player_unit = player,
+		sender_peer_id = sender_peer_id or 1,
+		saved_keeper_state = saved_keeper_state,
+		failed_units = {}
+	}
+
+	if target_bot:sound() then
+		target_bot:sound():say("r03x_sin", true)
+	end
+	self:notify("Modo recolhimento de bags ativado! Empacotando e jogando bolsas no chao.", Color(0.52, 1, 0), sender_peer_id)
+	self:dispatch_next_bag_loot(target_bot)
+	return true
+end
+
 function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_unit, sender_peer_id)
 	if not Network or not Network:is_server() then
 		local bot_id = alive(preferred_bot) and preferred_bot:id() or 0
@@ -406,6 +671,8 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 		return false
 	end
 
+	self.bag_collectors[best_bot:key()] = nil
+
 	-- Preserve keeper position if the bot was defending a marked spot before Alt+F
 	local ub = best_bot:base()
 	local saved_keeper_state
@@ -421,6 +688,7 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 		Keepers:send_state(best_bot, Keepers:get_lua_networking_text(sender_peer_id or 1, best_bot, 1), false)
 	end
 	local brain = best_bot:brain()
+	set_chain_no_interrupt(so)
 	so.kpr_ordered_by_peer_id = sender_peer_id or 1
 	local tail = so
 	while tail.followup_objective do
@@ -455,7 +723,7 @@ Hooks:Add("NetworkReceivedData", "CrewDeployables_NetRecv", function(sender, mes
 		if x and y and z then
 			CrewDeployables:deploy_from_bot(Vector3(x, y, z), yaw or 0, sender)
 		end
-	elseif messageType == "CrewCmd_Obj" and Network and Network:is_server() then
+	elseif (messageType == "CrewCmd_Obj" or messageType == "CrewCmd_BagCollect") and Network and Network:is_server() then
 		local peer = managers.network and managers.network:session() and managers.network:session():peer(sender)
 		local peer_unit = peer and peer:unit()
 		local target_id = tonumber(data) or 0
@@ -468,7 +736,11 @@ Hooks:Add("NetworkReceivedData", "CrewDeployables_NetRecv", function(sender, mes
 				end
 			end
 		end
-		CrewDeployables:send_bot_to_nearest_objective(preferred_bot, peer_unit, sender)
+		if messageType == "CrewCmd_BagCollect" then
+			CrewDeployables:toggle_bag_collection_mode(preferred_bot, peer_unit, sender)
+		else
+			CrewDeployables:send_bot_to_nearest_objective(preferred_bot, peer_unit, sender)
+		end
 	elseif messageType == "CrewCmd_Notify" and sender == 1 and Network and Network:is_client() then
 		CrewDeployables:notify(tostring(data))
 	end
