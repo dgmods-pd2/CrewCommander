@@ -406,8 +406,17 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 		return false
 	end
 
-	-- Release keeper stay state cleanly and preserve melee-coated followup chains
+	-- Preserve keeper position if the bot was defending a marked spot before Alt+F
 	local ub = best_bot:base()
+	local saved_keeper_state
+	if ub and ub.kpr_is_keeper and ub.kpr_keep_position and (ub.kpr_mode or 1) ~= 1 and Keepers.make_restore_keeper_state_objective then
+		saved_keeper_state = Keepers:make_restore_keeper_state_objective(best_bot)
+		if saved_keeper_state and saved_keeper_state.kpr_keep_position then
+			saved_keeper_state.kpr_keep_position = mvector3.copy(saved_keeper_state.kpr_keep_position)
+		end
+	end
+
+	-- Release keeper stay state cleanly and preserve melee-coated followup chains
 	if ub and ub.kpr_is_keeper and Keepers.send_state and Keepers.get_lua_networking_text then
 		Keepers:send_state(best_bot, Keepers:get_lua_networking_text(sender_peer_id or 1, best_bot, 1), false)
 	end
@@ -417,7 +426,9 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 	while tail.followup_objective do
 		tail = tail.followup_objective
 	end
-	if tail.type ~= "follow" then
+	if saved_keeper_state then
+		tail.followup_objective = saved_keeper_state
+	elseif tail.type ~= "follow" then
 		tail.followup_objective = {
 			type = "follow",
 			scan = true,
@@ -429,7 +440,11 @@ function CrewDeployables:send_bot_to_nearest_objective(preferred_bot, requester_
 	if best_bot:sound() then
 		best_bot:sound():say("r03x_sin", true)
 	end
-	self:notify("Bot enviado para o objetivo mais proximo! Voltara a seguir ao concluir.", Color(0.52, 1, 0), sender_peer_id)
+	if saved_keeper_state then
+		self:notify("Bot enviado para o objetivo mais proximo! Voltara para a posicao marcada ao concluir.", Color(0.52, 1, 0), sender_peer_id)
+	else
+		self:notify("Bot enviado para o objetivo mais proximo! Voltara a seguir ao concluir.", Color(0.52, 1, 0), sender_peer_id)
+	end
 	return true
 end
 
