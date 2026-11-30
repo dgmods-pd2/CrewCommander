@@ -70,68 +70,68 @@ end
 
 local orig_check_action_interact = PlayerStandard._check_action_interact
 local function cc_check_action_interact(self, t, input, ...)
-	if self._cc_swap_hold then
-		if input.btn_interact_release or not input.btn_interact_state then
-			local hold = self._cc_swap_hold
-			self._cc_swap_hold = nil
-			if managers.hud and managers.hud.hide_interaction_bar then
-				managers.hud:hide_interaction_bar(false)
+	if self._cc_in_interact_hook then
+		return orig_check_action_interact(self, t, input, ...)
+	end
+	self._cc_in_interact_hook = true
+	local ok, r1, r2, r3 = pcall(function()
+		if self._cc_swap_hold then
+			if input.btn_interact_release or not input.btn_interact_state then
+				local hold = self._cc_swap_hold
+				self._cc_swap_hold = nil
+				if managers.hud and managers.hud.hide_interaction_bar then
+					managers.hud:hide_interaction_bar(false)
+				end
+				if t - hold.start_t < SWAP_HOLD_DURATION then
+					return orig_check_action_interact(self, t, { btn_interact_press = true }, ...)
+				end
+				return false
 			end
-			if t - hold.start_t < SWAP_HOLD_DURATION then
-				-- Toque rapido: deixa o grito normal / Keepers funcionar
-				return orig_check_action_interact(self, t, { btn_interact_press = true }, ...)
+
+			local elapsed = t - self._cc_swap_hold.start_t
+			if managers.hud and managers.hud.set_interaction_bar_width then
+				managers.hud:set_interaction_bar_width(math.min(elapsed, SWAP_HOLD_DURATION), SWAP_HOLD_DURATION)
+			end
+
+			if elapsed >= SWAP_HOLD_DURATION then
+				local hold = self._cc_swap_hold
+				self._cc_swap_hold = nil
+				if managers.hud and managers.hud.hide_interaction_bar then
+					managers.hud:hide_interaction_bar(true)
+				end
+				if managers.hud and managers.hud.remove_interact then
+					managers.hud:remove_interact()
+				end
+				self._cc_swap_hint_text = nil
+				CrewDeployables:swap_equipment_with_bot(hold.bot_unit)
 			end
 			return false
 		end
 
-		local elapsed = t - self._cc_swap_hold.start_t
-		if managers.hud and managers.hud.set_interaction_bar_width then
-			managers.hud:set_interaction_bar_width(math.min(elapsed, SWAP_HOLD_DURATION), SWAP_HOLD_DURATION)
-		end
-
-		if elapsed >= SWAP_HOLD_DURATION then
-			local hold = self._cc_swap_hold
-			self._cc_swap_hold = nil
-			if managers.hud and managers.hud.hide_interaction_bar then
-				managers.hud:hide_interaction_bar(true)
-			end
-			if managers.hud and managers.hud.remove_interact then
-				managers.hud:remove_interact()
-			end
-			self._cc_swap_hint_text = nil
-			CrewDeployables:swap_equipment_with_bot(hold.bot_unit)
-		end
-		return false
-	end
-
-	if input.btn_interact_press and not self:_interacting() and not is_alt_down() then
-		local has_world_interact = managers.interaction and managers.interaction:active_unit() ~= nil
-		if not has_world_interact then
-			local bot_unit = find_aimed_bot_for_swap(self._unit)
-			local bot_eq = alive(bot_unit) and CrewDeployables:get_bot_equipment_info(bot_unit)
-			if bot_eq and bot_eq.id and bot_eq.id ~= "none" and (bot_eq.amount or 0) > 0 then
-				self._cc_swap_hold = {
-					start_t = t,
-					bot_unit = bot_unit
-				}
-				if managers.hud and managers.hud.show_interaction_bar then
-					managers.hud:show_interaction_bar(0, SWAP_HOLD_DURATION)
+		if input.btn_interact_press and not self:_interacting() and not is_alt_down() then
+			local has_world_interact = managers.interaction and managers.interaction:active_unit() ~= nil
+			if not has_world_interact then
+				local bot_unit = find_aimed_bot_for_swap(self._unit)
+				local bot_eq = alive(bot_unit) and CrewDeployables:get_bot_equipment_info(bot_unit)
+				if bot_eq and bot_eq.id and bot_eq.id ~= "none" and (bot_eq.amount or 0) > 0 then
+					self._cc_swap_hold = {
+						start_t = t,
+						bot_unit = bot_unit
+					}
+					if managers.hud and managers.hud.show_interaction_bar then
+						managers.hud:show_interaction_bar(0, SWAP_HOLD_DURATION)
+					end
+					return false
 				end
-				return false
 			end
 		end
-	end
 
-	return orig_check_action_interact(self, t, input, ...)
-end
-
-local orig_enter = PlayerStandard.enter
-function PlayerStandard:enter(...)
-	if PlayerStandard._check_action_interact ~= cc_check_action_interact then
-		orig_check_action_interact = PlayerStandard._check_action_interact
-		PlayerStandard._check_action_interact = cc_check_action_interact
+		return orig_check_action_interact(self, t, input, ...)
+	end)
+	self._cc_in_interact_hook = nil
+	if ok then
+		return r1, r2, r3
 	end
-	return orig_enter(self, ...)
 end
 
 PlayerStandard._check_action_interact = cc_check_action_interact
