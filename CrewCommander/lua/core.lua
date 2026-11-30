@@ -49,48 +49,48 @@ CrewDeployables.UPGRADE_DEFS = {
 		name = "Sentry Gun",
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Sentry Gun por bot" },
-			[2] = { cost = 300000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Sentry Guns por bot" },
-			[3] = { cost = 800000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Sentry Guns por bot" }
+			[2] = { cost = 300000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 Sentry Gun reforcada por bot" },
+			[3] = { cost = 800000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 Sentry Guns por bot" }
 		}
 	},
 	sentry_gun_silent = {
 		name = "Sentry Silenciada",
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Sentry Silenciada por bot" },
-			[2] = { cost = 300000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Sentries Silenciadas por bot" },
-			[3] = { cost = 800000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Sentries Silenciadas por bot" }
+			[2] = { cost = 300000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 Sentry Silenciada reforcada por bot" },
+			[3] = { cost = 800000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 Sentries Silenciadas por bot" }
 		}
 	},
 	trip_mine = {
 		name = "Minas / C4",
 		levels = {
-			[1] = { cost = 0,      charges = 3,  upgrade_lvl = 0, desc = "Nv.1 (Padrao): 3 Minas / C4 por bot" },
-			[2] = { cost = 250000, charges = 6,  upgrade_lvl = 1, desc = "Nv.2 (More Firepower): 6 Minas / C4 por bot" },
-			[3] = { cost = 750000, charges = 10, upgrade_lvl = 2, desc = "Nv.3 (Aced): 10 Minas / C4 por bot" }
+			[1] = { cost = 0,      charges = 3, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 3 Minas / C4 por bot" },
+			[2] = { cost = 250000, charges = 6, upgrade_lvl = 1, desc = "Nv.2 (More Firepower): 6 Minas / C4 por bot" },
+			[3] = { cost = 750000, charges = 8, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 8 Minas / C4 por bot" }
 		}
 	},
 	ecm_jammer = {
 		name = "ECM Jammer",
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 ECM Jammer por bot" },
-			[2] = { cost = 250000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Specialist): 2 ECM Jammers por bot" },
-			[3] = { cost = 750000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 ECM Jammers por bot" }
+			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Specialist): 1 ECM Jammer estendido por bot" },
+			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 ECM Jammers por bot" }
 		}
 	},
 	bodybags_bag = {
 		name = "Bolsa de Body Bags",
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Bolsa de Body Bags por bot" },
-			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Undertaker): 2 Bolsas de Body Bags por bot" },
-			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Bolsas de Body Bags por bot" }
+			[2] = { cost = 200000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 Bolsa de Body Bags reforcada" },
+			[3] = { cost = 500000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 Bolsas de Body Bags por bot" }
 		}
 	},
 	armor_kit = {
 		name = "Armor Bag",
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Armor Bag por bot" },
-			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Armor Bags por bot" },
-			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Armor Bags por bot" }
+			[2] = { cost = 200000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 Armor Bag reforcada" },
+			[3] = { cost = 500000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 Armor Bags por bot" }
 		}
 	},
 	spy_camera = {
@@ -98,7 +98,7 @@ CrewDeployables.UPGRADE_DEFS = {
 		levels = {
 			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Camera Espia por bot" },
 			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Avancada): 2 Cameras Espias por bot" },
-			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Cameras Espias por bot" }
+			[3] = { cost = 500000, charges = 4, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 4 Cameras Espias por bot" }
 		}
 	}
 }
