@@ -74,6 +74,7 @@ local function cc_check_action_interact(self, t, input, ...)
 		return orig_check_action_interact(self, t, input, ...)
 	end
 	self._cc_in_interact_hook = true
+	local args = { ... }
 	local ok, r1, r2, r3 = pcall(function()
 		if self._cc_swap_hold then
 			if input.btn_interact_release or not input.btn_interact_state then
@@ -83,7 +84,7 @@ local function cc_check_action_interact(self, t, input, ...)
 					managers.hud:hide_interaction_bar(false)
 				end
 				if t - hold.start_t < SWAP_HOLD_DURATION then
-					return orig_check_action_interact(self, t, { btn_interact_press = true }, ...)
+					return orig_check_action_interact(self, t, { btn_interact_press = true }, unpack(args))
 				end
 				return false
 			end
@@ -126,7 +127,7 @@ local function cc_check_action_interact(self, t, input, ...)
 			end
 		end
 
-		return orig_check_action_interact(self, t, input, ...)
+		return orig_check_action_interact(self, t, input, unpack(args))
 	end)
 	self._cc_in_interact_hook = nil
 	if ok then
