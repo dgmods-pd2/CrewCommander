@@ -64,7 +64,7 @@ CrewDeployables.UPGRADE_DEFS = {
 	trip_mine = {
 		name = "Minas / C4",
 		levels = {
-			[1] = { cost = 0,      charges = 3, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 3 Minas / C4 por bot" },
+			[1] = { cost = 0,      charges = 4, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 4 Minas / C4 por bot" },
 			[2] = { cost = 250000, charges = 6, upgrade_lvl = 1, desc = "Nv.2 (More Firepower): 6 Minas / C4 por bot" },
 			[3] = { cost = 750000, charges = 8, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 8 Minas / C4 por bot" }
 		}
