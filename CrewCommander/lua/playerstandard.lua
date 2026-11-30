@@ -38,6 +38,15 @@ local orig_update = PlayerStandard.update
 function PlayerStandard:update(t, dt, ...)
 	orig_update(self, t, dt, ...)
 
+	if is_alt_down() and self._controller and self._controller:get_input_pressed("interact") then
+		local aimed_bot = find_aimed_bot_for_swap(self._unit)
+		if CrewDeployables:send_bot_to_nearest_objective(aimed_bot) then
+			self._intimidate_t = t - 0.5
+			self:say_line("f40_any", managers.groupai and managers.groupai:state() and managers.groupai:state():whisper_mode())
+			return
+		end
+	end
+
 	if not self:_interacting() and not is_alt_down() and not self._cc_swap_hold then
 		local bot_unit = find_aimed_bot_for_swap(self._unit)
 		local has_world_interact = managers.interaction and managers.interaction:active_unit() ~= nil
