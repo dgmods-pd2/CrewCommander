@@ -7,7 +7,7 @@ CrewDeployables.TYPES = {
 	[1] = { id = "none",          label = "Nenhum" },
 	[2] = { id = "doctor_bag",    label = "Bolsa Medica" },
 	[3] = { id = "ammo_bag",      label = "Bolsa de Municao" },
-	[4] = { id = "grenade_crate", label = "Maleta de Arremessaveis" },
+	[4] = { id = "grenade_crate", label = "Ordnance Bag" },
 	[5] = { id = "first_aid_kit", label = "First Aid Kit" }
 }
 
@@ -30,11 +30,11 @@ CrewDeployables.UPGRADE_DEFS = {
 		}
 	},
 	grenade_crate = {
-		name = "Maleta de Arremessaveis",
+		name = "Ordnance Bag",
 		levels = {
-			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 maleta padrao" },
-			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 maleta com carga extra" },
-			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 maletas por bot com carga maxima" }
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Ordnance Bag padrao" },
+			[2] = { cost = 250000, charges = 1, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 1 Ordnance Bag com carga extra" },
+			[3] = { cost = 750000, charges = 2, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 2 Ordnance Bags por bot com carga maxima" }
 		}
 	},
 	first_aid_kit = {
@@ -185,7 +185,8 @@ CrewDeployables.EXTRA_DEPLOYABLES = {
 	sentry_gun = { label = "Sentry Gun", default_amount = 2 },
 	sentry_gun_silent = { label = "Sentry Silenciada", default_amount = 2 },
 	bodybags_bag = { label = "Bolsa de Body Bags", default_amount = 2 },
-	armor_kit = { label = "Armor Bag", default_amount = 1 }
+	armor_kit = { label = "Armor Bag", default_amount = 1 },
+	spy_camera = { label = "Camera Espia", default_amount = 1 }
 }
 
 CrewDeployables.bot_equipment = CrewDeployables.bot_equipment or {}
@@ -195,7 +196,7 @@ function CrewDeployables:get_deployable_label(dep_id)
 		return "Nenhum"
 	end
 	if self.UPGRADE_DEFS[dep_id] then
-		return self.UPGRADE_DEFS[dep_id].label
+		return self.UPGRADE_DEFS[dep_id].name
 	end
 	if self.EXTRA_DEPLOYABLES[dep_id] then
 		return self.EXTRA_DEPLOYABLES[dep_id].label
