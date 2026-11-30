@@ -44,6 +44,62 @@ CrewDeployables.UPGRADE_DEFS = {
 			[2] = { cost = 250000, charges = 7,  upgrade_lvl = 1, desc = "Nv.2 (Uppers): 7 kits por bot + reducao de dano" },
 			[3] = { cost = 750000, charges = 14, upgrade_lvl = 2, desc = "Nv.3 (Uppers Aced): 14 kits + auto-reanimacao" }
 		}
+	},
+	sentry_gun = {
+		name = "Sentry Gun",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Sentry Gun por bot" },
+			[2] = { cost = 300000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Sentry Guns por bot" },
+			[3] = { cost = 800000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Sentry Guns por bot" }
+		}
+	},
+	sentry_gun_silent = {
+		name = "Sentry Silenciada",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Sentry Silenciada por bot" },
+			[2] = { cost = 300000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Sentries Silenciadas por bot" },
+			[3] = { cost = 800000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Sentries Silenciadas por bot" }
+		}
+	},
+	trip_mine = {
+		name = "Minas / C4",
+		levels = {
+			[1] = { cost = 0,      charges = 3,  upgrade_lvl = 0, desc = "Nv.1 (Padrao): 3 Minas / C4 por bot" },
+			[2] = { cost = 250000, charges = 6,  upgrade_lvl = 1, desc = "Nv.2 (More Firepower): 6 Minas / C4 por bot" },
+			[3] = { cost = 750000, charges = 10, upgrade_lvl = 2, desc = "Nv.3 (Aced): 10 Minas / C4 por bot" }
+		}
+	},
+	ecm_jammer = {
+		name = "ECM Jammer",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 ECM Jammer por bot" },
+			[2] = { cost = 250000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Specialist): 2 ECM Jammers por bot" },
+			[3] = { cost = 750000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 ECM Jammers por bot" }
+		}
+	},
+	bodybags_bag = {
+		name = "Bolsa de Body Bags",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Bolsa de Body Bags por bot" },
+			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Undertaker): 2 Bolsas de Body Bags por bot" },
+			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Bolsas de Body Bags por bot" }
+		}
+	},
+	armor_kit = {
+		name = "Armor Bag",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Armor Bag por bot" },
+			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Reforcada): 2 Armor Bags por bot" },
+			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Armor Bags por bot" }
+		}
+	},
+	spy_camera = {
+		name = "Camera Espia",
+		levels = {
+			[1] = { cost = 0,      charges = 1, upgrade_lvl = 0, desc = "Nv.1 (Padrao): 1 Camera Espia por bot" },
+			[2] = { cost = 200000, charges = 2, upgrade_lvl = 1, desc = "Nv.2 (Avancada): 2 Cameras Espias por bot" },
+			[3] = { cost = 500000, charges = 3, upgrade_lvl = 2, desc = "Nv.3 (Maximo): 3 Cameras Espias por bot" }
+		}
 	}
 }
 
@@ -55,7 +111,14 @@ CrewDeployables.settings = {
 		doctor_bag = 1,
 		ammo_bag = 1,
 		grenade_crate = 1,
-		first_aid_kit = 1
+		first_aid_kit = 1,
+		sentry_gun = 1,
+		sentry_gun_silent = 1,
+		trip_mine = 1,
+		ecm_jammer = 1,
+		bodybags_bag = 1,
+		armor_kit = 1,
+		spy_camera = 1
 	}
 }
 
@@ -248,17 +311,25 @@ function CrewDeployables:sync_from_crew_loadout()
 end
 
 function CrewDeployables:open_upgrade_shop_menu()
+	local ordered = {
+		"doctor_bag", "ammo_bag", "grenade_crate", "first_aid_kit",
+		"sentry_gun", "sentry_gun_silent", "trip_mine", "ecm_jammer",
+		"bodybags_bag", "armor_kit", "spy_camera"
+	}
 	local options = {}
-	for _, id in ipairs({ "doctor_bag", "ammo_bag", "grenade_crate", "first_aid_kit" }) do
+	for _, id in ipairs(ordered) do
 		local def = self.UPGRADE_DEFS[id]
-		local lvl = self:get_upgrade_level(id)
-		local label = string.format("%s (Nv.%d/3)", def.name, lvl)
-		table.insert(options, {
-			text = label,
-			callback = function()
-				CrewDeployables:open_upgrade_dialog(id)
-			end
-		})
+		if def then
+			local lvl = self:get_upgrade_level(id)
+			local st = self:get_deploy_stats(id)
+			local label = string.format("%s (Nv.%d/3 - x%d)", def.name, lvl, st.charges or 1)
+			table.insert(options, {
+				text = label,
+				callback = function()
+					CrewDeployables:open_upgrade_dialog(id)
+				end
+			})
+		end
 	end
 	table.insert(options, { text = "Fechar", is_cancel_button = true })
 	local cash = managers.money and managers.money:total() or 0
