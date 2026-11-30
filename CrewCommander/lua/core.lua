@@ -401,8 +401,14 @@ function CrewDeployables:apply_player_equipment(dep_id, amount)
 	if pm.clear_equipment then
 		pm:clear_equipment()
 	end
+	if managers.hud and managers.hud.remove_item then
+		pcall(managers.hud.remove_item, managers.hud, slot)
+	end
 	self._borrowed_shaped_charge = (dep_id == "trip_mine")
 	if dep_id and dep_id ~= "none" and amount and amount > 0 then
+		if pm.set_equipment_in_slot then
+			pcall(pm.set_equipment_in_slot, pm, dep_id, slot)
+		end
 		pm:add_equipment({
 			equipment = dep_id,
 			amount = amount,
@@ -458,15 +464,6 @@ function CrewDeployables:swap_equipment_with_bot(bot_unit)
 		self.remaining[idx] = p_amount
 	else
 		self.remaining[idx] = 0
-	end
-
-	if managers.criminals and managers.criminals.character_name_by_unit then
-		local cname = managers.criminals:character_name_by_unit(bot_unit)
-		local char = cname and managers.criminals:character_by_name(cname)
-		if char and char.visual_state then
-			char.visual_state.deployable_id = (p_id and p_id ~= "none" and p_amount > 0) and p_id or nil
-			managers.criminals:update_character_visual_state(cname, char.visual_state)
-		end
 	end
 
 	if bot_unit:sound() then

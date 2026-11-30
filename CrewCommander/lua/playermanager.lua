@@ -13,7 +13,7 @@ end
 local orig_upgrade_value = PlayerManager.upgrade_value
 function PlayerManager:upgrade_value(category, upgrade, default, ...)
 	if CrewDeployables and CrewDeployables._borrowed_shaped_charge and category == "player" and upgrade == "trip_mine_shaped_charge" then
-		return true
+		return 1
 	end
 	return orig_upgrade_value(self, category, upgrade, default, ...)
 end
