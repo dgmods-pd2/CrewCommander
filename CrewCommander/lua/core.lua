@@ -179,6 +179,51 @@ local DEPLOYABLE_TO_IDX = {
 	first_aid_kit = 5
 }
 
+CrewDeployables.EXTRA_DEPLOYABLES = {
+	ecm_jammer = { label = "ECM Jammer", default_amount = 2 },
+	trip_mine = { label = "Minas / C4", default_amount = 6 },
+	sentry_gun = { label = "Sentry Gun", default_amount = 2 },
+	sentry_gun_silent = { label = "Sentry Silenciada", default_amount = 2 },
+	bodybags_bag = { label = "Bolsa de Body Bags", default_amount = 2 },
+	armor_kit = { label = "Armor Bag", default_amount = 1 }
+}
+
+CrewDeployables.bot_equipment = CrewDeployables.bot_equipment or {}
+
+function CrewDeployables:get_deployable_label(dep_id)
+	if not dep_id or dep_id == "none" then
+		return "Nenhum"
+	end
+	if self.UPGRADE_DEFS[dep_id] then
+		return self.UPGRADE_DEFS[dep_id].label
+	end
+	if self.EXTRA_DEPLOYABLES[dep_id] then
+		return self.EXTRA_DEPLOYABLES[dep_id].label
+	end
+	local td = tweak_data and tweak_data.blackmarket and tweak_data.blackmarket.deployables and tweak_data.blackmarket.deployables[dep_id]
+	if td and td.name_id and managers.localization then
+		return managers.localization:text(td.name_id)
+	end
+	return tostring(dep_id)
+end
+
+function CrewDeployables:get_default_charges_for_id(dep_id)
+	if not dep_id or dep_id == "none" then
+		return 0
+	end
+	if self.UPGRADE_DEFS[dep_id] then
+		return self:get_deploy_stats(dep_id).charges
+	end
+	if self.EXTRA_DEPLOYABLES[dep_id] then
+		return self.EXTRA_DEPLOYABLES[dep_id].default_amount
+	end
+	local eq_td = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
+	if eq_td and eq_td.quantity then
+		return type(eq_td.quantity) == "table" and (eq_td.quantity[1] or 1) or tonumber(eq_td.quantity) or 1
+	end
+	return 1
+end
+
 function CrewDeployables:sync_from_crew_loadout()
 	if not managers.blackmarket or not managers.blackmarket.henchman_loadout then
 		return
@@ -239,6 +284,124 @@ function CrewDeployables:reset_charges()
 		[2] = get_charges(self.settings.bot_2),
 		[3] = get_charges(self.settings.bot_3)
 	}
+	self.bot_equipment = {}
+	for i = 1, 3 do
+		local loadout = managers.blackmarket and managers.blackmarket.henchman_loadout and managers.blackmarket:henchman_loadout(i)
+		local dep_id = loadout and loadout.deployable
+		if not dep_id or dep_id == "" then
+			local t = self.TYPES[self.settings["bot_" .. i]]
+			dep_id = t and t.id or "none"
+		end
+		local amt = self:get_default_charges_for_id(dep_id)
+		self.bot_equipment[i] = { id = dep_id, amount = amt }
+	end
+end
+
+function CrewDeployables:get_bot_index(bot_unit)
+	if not alive(bot_unit) then
+		return nil
+	end
+	for idx, b in ipairs(self:get_bot_list()) do
+		if b == bot_unit then
+			return idx
+		end
+	end
+	return nil
+end
+
+function CrewDeployables:get_bot_equipment_info(bot_unit)
+	local idx = self:get_bot_index(bot_unit)
+	if not idx then
+		return nil, nil
+	end
+	if not self.bot_equipment[idx] then
+		self:reset_charges()
+	end
+	return self.bot_equipment[idx], idx
+end
+
+function CrewDeployables:apply_player_equipment(dep_id, amount)
+	local pm = managers.player
+	if not pm then
+		return
+	end
+	local slot = (pm._equipment and pm._equipment.selected_index) or 1
+	if pm.clear_equipment then
+		pm:clear_equipment()
+	end
+	self._borrowed_shaped_charge = (dep_id == "trip_mine")
+	if dep_id and dep_id ~= "none" and amount and amount > 0 then
+		pm:add_equipment({
+			equipment = dep_id,
+			amount = amount,
+			slot = slot,
+			silent = false
+		})
+	end
+	if pm.update_deployable_selection_to_peers then
+		pm:update_deployable_selection_to_peers()
+	end
+end
+
+function CrewDeployables:swap_equipment_with_bot(bot_unit)
+	if not alive(bot_unit) then
+		return false
+	end
+	if Network and Network:is_client() then
+		if LuaNetworking and LuaNetworking.SendToPeer then
+			LuaNetworking:SendToPeer(1, "CrewCmd_SwapReq", tostring(bot_unit:id()))
+			return true
+		end
+		return false
+	end
+
+	local bot_eq, idx = self:get_bot_equipment_info(bot_unit)
+	if not bot_eq then
+		return false
+	end
+
+	local pm = managers.player
+	local slot = (pm and pm._equipment and pm._equipment.selected_index) or 1
+	local p_id = pm and pm:equipment_in_slot(slot) or "none"
+	local p_amount = 0
+	if p_id and p_id ~= "none" and pm._equipment and pm._equipment.selections and pm._equipment.selections[slot] then
+		local sel = pm._equipment.selections[slot]
+		if sel and sel.amount and sel.amount[1] then
+			p_amount = Application:digest_value(sel.amount[1], false) or 0
+		end
+	end
+
+	local b_id = bot_eq.id or "none"
+	local b_amount = bot_eq.amount or 0
+	if (b_id == "none" or b_amount <= 0) and (not p_id or p_id == "none" or p_amount <= 0) then
+		self:notify("Nem voce nem o bot possuem equipamentos com carga para trocar.", Color.yellow)
+		return false
+	end
+
+	self:apply_player_equipment(b_id, b_amount)
+	self.bot_equipment[idx] = { id = p_id or "none", amount = p_amount }
+
+	if DEPLOYABLE_TO_IDX[p_id] then
+		self.settings["bot_" .. idx] = DEPLOYABLE_TO_IDX[p_id]
+		self.remaining[idx] = p_amount
+	else
+		self.remaining[idx] = 0
+	end
+
+	if managers.criminals and managers.criminals.character_name_by_unit then
+		local cname = managers.criminals:character_name_by_unit(bot_unit)
+		local char = cname and managers.criminals:character_by_name(cname)
+		if char and char.visual_state then
+			char.visual_state.deployable_id = (p_id and p_id ~= "none" and p_amount > 0) and p_id or nil
+			managers.criminals:update_character_visual_state(cname, char.visual_state)
+		end
+	end
+
+	if bot_unit:sound() then
+		bot_unit:sound():say("r03x_sin", true)
+	end
+	self:notify(string.format("Equipamento trocado com Bot %d: voce pegou %s (x%d).", idx, self:get_deployable_label(b_id), b_amount), Color(0.52, 1, 0))
+	return true
 end
 
 function CrewDeployables:notify(msg, color, target_peer_id)
@@ -281,6 +444,14 @@ function CrewDeployables:spawn_deployable(deploy_id, pos, rot, peer_id)
 		return GrenadeCrateBase.spawn(pos, rot, upg, peer_id)
 	elseif deploy_id == "first_aid_kit" and FirstAidKitBase then
 		return FirstAidKitBase.spawn(pos, rot, upg, peer_id)
+	elseif deploy_id == "ecm_jammer" and ECMJammerBase then
+		return ECMJammerBase.spawn(pos, rot, 1, managers.player and managers.player:player_unit(), peer_id)
+	elseif deploy_id == "bodybags_bag" and BodyBagsBagBase then
+		return BodyBagsBagBase.spawn(pos, rot, 0, peer_id)
+	elseif deploy_id == "trip_mine" and TripMineBase then
+		return TripMineBase.spawn(pos, rot, true, peer_id)
+	elseif (deploy_id == "sentry_gun" or deploy_id == "sentry_gun_silent") and SentryGunBase then
+		return SentryGunBase.spawn(managers.player and managers.player:player_unit(), pos, rot, peer_id, false)
 	end
 end
 
@@ -794,6 +965,30 @@ Hooks:Add("NetworkReceivedData", "CrewDeployables_NetRecv", function(sender, mes
 			CrewDeployables:toggle_bag_collection_mode(preferred_bot, peer_unit, sender)
 		else
 			CrewDeployables:send_bot_to_nearest_objective(preferred_bot, peer_unit, sender)
+		end
+	elseif messageType == "CrewCmd_SwapReq" and Network and Network:is_server() then
+		local target_id = tonumber(data) or 0
+		for _, b in ipairs(CrewDeployables:get_bot_list()) do
+			if alive(b) and b:id() == target_id then
+				local bot_eq, idx = CrewDeployables:get_bot_equipment_info(b)
+				if bot_eq and bot_eq.id and bot_eq.id ~= "none" and (bot_eq.amount or 0) > 0 then
+					local b_id = bot_eq.id
+					local b_amt = bot_eq.amount
+					CrewDeployables.bot_equipment[idx] = { id = "none", amount = 0 }
+					CrewDeployables.remaining[idx] = 0
+					if LuaNetworking and LuaNetworking.SendToPeer then
+						LuaNetworking:SendToPeer(sender, "CrewCmd_SwapAck", string.format("%s,%d", b_id, b_amt))
+					end
+				end
+				break
+			end
+		end
+	elseif messageType == "CrewCmd_SwapAck" and sender == 1 and Network and Network:is_client() then
+		local b_id, b_amt = tostring(data):match("([^,]+),([^,]+)")
+		b_amt = tonumber(b_amt) or 0
+		if b_id then
+			CrewDeployables:apply_player_equipment(b_id, b_amt)
+			CrewDeployables:notify(string.format("Equipamento recebido do bot: %s (x%d).", CrewDeployables:get_deployable_label(b_id), b_amt), Color(0.52, 1, 0))
 		end
 	elseif messageType == "CrewCmd_Notify" and sender == 1 and Network and Network:is_client() then
 		CrewDeployables:notify(tostring(data))
