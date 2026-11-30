@@ -3,7 +3,7 @@
   "name": "Crew Commander [DG Fork]",
   "description": "Comandos taticos para a Equipe IA: solicite utilitarios (com loja de evolucoes) e envie bots para objetivos com Alt+F.",
   "author": "Custom Coop Pack",
-  "version": "1.2.8",
+  "version": "1.2.9",
 	"image": "logo.png",
   "priority": 5,
   "hooks": [

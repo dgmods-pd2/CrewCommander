@@ -43,3 +43,25 @@ function BlackMarketGui:mws_reload_bot(wbase, index, txts)
 		txts['a' .. index]:set_text(('%.2f'):format(weapon_usage_tweak.RELOAD_SPEED))
 	end
 end
+
+-- Protecao contra crash em BlackMarketGuiTabItem:select_slot quando aba de CrewManagement/Restoration nao possui slot selecionado
+if BlackMarketGuiTabItem then
+	local bwe_orig_select_slot = BlackMarketGuiTabItem.select_slot
+	function BlackMarketGuiTabItem:select_slot(slot, no_sound, ...)
+		if not self._slots or #self._slots == 0 then
+			return { _data = {} }
+		end
+		if slot == nil and not self._slots[self._slot_selected] then
+			self._slot_selected = 1
+		end
+		return bwe_orig_select_slot(self, slot, no_sound, ...)
+	end
+
+	local bwe_orig_selected_slot_center = BlackMarketGuiTabItem.selected_slot_center
+	function BlackMarketGuiTabItem:selected_slot_center(...)
+		if not self._slots or #self._slots == 0 then
+			return 0, 0
+		end
+		return bwe_orig_selected_slot_center(self, ...)
+	end
+end
