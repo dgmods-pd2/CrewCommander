@@ -661,6 +661,12 @@ function CrewManagementGui:create_deployable_button(panel, index)
 	local char_loadout = BotWeapons:get_char_loadout(managers.menu_scene._picked_character_position[index])
 	local texture = loadout.deployable and managers.blackmarket:get_deployable_icon(loadout.deployable) or loadout.deployable_random and "guis/textures/pd2/dice_icon"
 	local text = loadout.deployable and managers.localization:to_upper_text(tweak_data.upgrades.definitions[loadout.deployable].name_id) or loadout.deployable_random and managers.localization:text("item_random") or ""
+	if loadout.deployable and CrewDeployables and CrewDeployables.get_default_charges_for_id then
+		local amt = CrewDeployables:get_default_charges_for_id(loadout.deployable)
+		if amt and amt > 0 then
+			text = string.format("%s (x%d)", text, amt)
+		end
+	end
 	local cat_text = managers.localization:to_upper_text("bm_menu_deployables")
 	local deployable_text = loadout.deployable_random and managers.localization:to_upper_text("item_random") or (char_loadout.deployable or char_loadout.deployable_random) and managers.localization:to_upper_text("menu_crew_character") or managers.localization:to_upper_text("menu_crew_defualt")
 	return CrewManagementGuiLoadoutItem:new(self, panel, texture and {texture = texture, layer = 1} or deployable_text, text, cat_text, callback(self, self, "open_deployables_category_menu", index), callback(self, self, "previous_deployable", index), callback(self, self, "next_deployable", index))
@@ -682,10 +688,16 @@ function CrewManagementGui:open_deployables_category_menu(henchman_index)
 	}
 	function new_node_data.custom_update_text_info(data, updated_texts, gui)
 		updated_texts[1].text = data.name_localized
-		updated_texts[4].text = (data.random or data.default) and "" or managers.localization:text(tweak_data.blackmarket.deployables[data.name].desc_id, {
+		local desc = (data.random or data.default) and "" or managers.localization:text(tweak_data.blackmarket.deployables[data.name].desc_id, {
 			BTN_INTERACT = managers.localization:btn_macro("interact", true),
 			BTN_USE_ITEM = managers.localization:btn_macro("use_item", true)
 		})
+		if not data.random and not data.default and CrewDeployables and CrewDeployables.UPGRADE_DEFS and CrewDeployables.UPGRADE_DEFS[data.name] then
+			local lvl = CrewDeployables:get_upgrade_level(data.name)
+			local st = CrewDeployables:get_deploy_stats(data.name)
+			desc = desc .. string.format("\n\n[Crew Commander Nv.%d/3]: %s", lvl, st.desc or "")
+		end
+		updated_texts[4].text = desc
 	end
 	managers.menu:open_node("blackmarket_node", {new_node_data})
 end
@@ -723,6 +735,12 @@ function CrewManagementGui:populate_deployables(henchman_index, data, gui)
 		v.lock_text = nil
 		v.comparision_data = nil
 		v.buttons = not v.empty_slot and {v.equipped and "lo_d_unequip" or "lo_d_equip"}
+		if not v.empty_slot and not v.random and not v.default and v.name and CrewDeployables and CrewDeployables.get_default_charges_for_id then
+			local amt = CrewDeployables:get_default_charges_for_id(v.name)
+			if amt and amt > 0 then
+				v.name_localized = string.gsub(tostring(v.name_localized), "%s*%(x%d+%)$", "") .. string.format(" (x%d)", amt)
+			end
+		end
 	end
 end
 
