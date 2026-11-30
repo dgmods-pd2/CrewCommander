@@ -172,7 +172,61 @@ function CrewDeployables:open_upgrade_dialog(deploy_id)
 	)
 end
 
+local DEPLOYABLE_TO_IDX = {
+	doctor_bag = 2,
+	ammo_bag = 3,
+	grenade_crate = 4,
+	first_aid_kit = 5
+}
+
+function CrewDeployables:sync_from_crew_loadout()
+	if not managers.blackmarket or not managers.blackmarket.henchman_loadout then
+		return
+	end
+	local changed = false
+	for i = 1, 3 do
+		local loadout = managers.blackmarket:henchman_loadout(i)
+		if loadout then
+			local dep = loadout.deployable
+			local new_idx = (dep and DEPLOYABLE_TO_IDX[dep]) or 1
+			local key = "bot_" .. i
+			if self.settings[key] ~= new_idx then
+				self.settings[key] = new_idx
+				changed = true
+			end
+		end
+	end
+	if changed then
+		self:save_settings()
+	end
+end
+
+function CrewDeployables:open_upgrade_shop_menu()
+	local options = {}
+	for _, id in ipairs({ "doctor_bag", "ammo_bag", "grenade_crate", "first_aid_kit" }) do
+		local def = self.UPGRADE_DEFS[id]
+		local lvl = self:get_upgrade_level(id)
+		local label = string.format("%s (Nv.%d/3)", def.name, lvl)
+		table.insert(options, {
+			text = label,
+			callback = function()
+				CrewDeployables:open_upgrade_dialog(id)
+			end
+		})
+	end
+	table.insert(options, { text = "Fechar", is_cancel_button = true })
+	local cash = managers.money and managers.money:total() or 0
+	local cash_str = managers.experience and managers.experience:cash_string(cash) or ("$" .. tostring(cash))
+	QuickMenu:new(
+		"Crew Commander - Loja de Evolucoes",
+		"Escolha qual utilitario dos bots deseja evoluir.\nSeu Spending Cash: " .. cash_str,
+		options,
+		true
+	)
+end
+
 function CrewDeployables:reset_charges()
+	self:sync_from_crew_loadout()
 	local function get_charges(choice_idx)
 		local t = self.TYPES[choice_idx]
 		if not t or t.id == "none" then

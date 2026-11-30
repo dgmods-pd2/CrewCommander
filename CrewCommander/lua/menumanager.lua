@@ -79,3 +79,5 @@ Hooks:Add("MenuManagerInitialize", "MenuManagerInitialize_CrewDeployables", func
 
 	MenuHelper:LoadFromJsonFile(CrewDeployables.path .. "menu/options.txt", CrewDeployables, CrewDeployables.settings)
 end)
+
+dofile(ModPath .. "bot_weapons/mod.lua")

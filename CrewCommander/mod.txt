@@ -3,7 +3,7 @@
   "name": "Crew Commander [DG Fork]",
   "description": "Comandos taticos para a Equipe IA: solicite utilitarios (com loja de evolucoes) e envie bots para objetivos com Alt+F.",
   "author": "Custom Coop Pack",
-  "version": "1.2.6",
+  "version": "1.2.7",
 	"image": "logo.png",
   "priority": 5,
   "hooks": [
@@ -22,6 +22,34 @@
     {
       "hook_id": "lib/units/enemies/huskcopbrain",
       "script_path": "lua/huskcopbrain.lua"
+    },
+    {
+      "hook_id": "lib/managers/blackmarketmanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/criminalsmanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/blackmarketgui",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/crewmanagementgui",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/menuscenemanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/units/player_team/teamaimovement",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/network/base/networkpeer",
+      "script_path": "bot_weapons/mod.lua"
     }
   ],
   "updates": [
