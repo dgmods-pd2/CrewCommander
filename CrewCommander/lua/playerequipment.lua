@@ -1,0 +1,77 @@
+if not CrewDeployables then
+	dofile(ModPath .. "lua/core.lua")
+end
+
+local Net = _G.LuaNetworking
+
+local function _spawn_or_request_swapped(self, dep_id, pos, rot)
+	if Network and Network:is_client() then
+		if Net and Net.SendToPeer then
+			local payload = string.format("%s;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f", dep_id, pos.x, pos.y, pos.z, rot:yaw(), rot:pitch(), rot:roll())
+			Net:SendToPeer(1, "CrewCmd_PlaceSwapped", payload)
+		end
+		return true
+	end
+	local peer_id = managers.network and managers.network:session() and managers.network:session():local_peer():id() or 1
+	if dep_id == "trip_mine" and TripMineBase then
+		local unit = TripMineBase.spawn(pos, rot, false, peer_id)
+		return alive(unit) or true
+	end
+	local unit = CrewDeployables:spawn_deployable(dep_id, pos, rot, peer_id)
+	return alive(unit) or true
+end
+
+local function _wrap_shape_use(method_name, dep_id, rot_offset)
+	local orig = PlayerEquipment[method_name]
+	PlayerEquipment[method_name] = function(self, ...)
+		if CrewDeployables and CrewDeployables._swapped_equipment == dep_id then
+			local eq_data = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
+			local ray = eq_data and self:valid_shape_placement(dep_id, eq_data)
+			if ray then
+				local pos = ray.position
+				local yaw = self._unit:movement():m_head_rot():yaw() + (rot_offset or 0)
+				local rot = Rotation(yaw, 0, 0)
+				return _spawn_or_request_swapped(self, dep_id, pos, rot)
+			end
+			return false
+		end
+		return orig(self, ...)
+	end
+end
+
+_wrap_shape_use("use_ammo_bag", "ammo_bag", 0)
+_wrap_shape_use("use_doctor_bag", "doctor_bag", 0)
+_wrap_shape_use("use_grenade_crate", "grenade_crate", 0)
+_wrap_shape_use("use_first_aid_kit", "first_aid_kit", 0)
+_wrap_shape_use("use_bodybags_bag", "bodybags_bag", -90)
+_wrap_shape_use("use_sentry_gun", "sentry_gun", 0)
+
+local orig_use_trip_mine = PlayerEquipment.use_trip_mine
+function PlayerEquipment:use_trip_mine(...)
+	if CrewDeployables and CrewDeployables._swapped_equipment == "trip_mine" then
+		local from = self._unit:movement():m_head_pos()
+		local to = from + self._unit:movement():m_head_rot():y() * 220
+		local ray = self._unit:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("trip_mine_placeables"), "ignore_unit", {})
+		if ray then
+			local rot = Rotation(ray.normal, math.UP)
+			return _spawn_or_request_swapped(self, "trip_mine", ray.position, rot)
+		end
+		return false
+	end
+	return orig_use_trip_mine(self, ...)
+end
+
+local orig_use_ecm_jammer = PlayerEquipment.use_ecm_jammer
+function PlayerEquipment:use_ecm_jammer(...)
+	if CrewDeployables and CrewDeployables._swapped_equipment == "ecm_jammer" then
+		local from = self._unit:movement():m_head_pos()
+		local to = from + self._unit:movement():m_head_rot():y() * 220
+		local ray = self._unit:raycast("ray", from, to, "slot_mask", managers.slot:get_mask("trip_mine_placeables"), "ignore_unit", {})
+		if ray then
+			local rot = Rotation(ray.normal, math.UP)
+			return _spawn_or_request_swapped(self, "ecm_jammer", ray.position, rot)
+		end
+		return false
+	end
+	return orig_use_ecm_jammer(self, ...)
+end

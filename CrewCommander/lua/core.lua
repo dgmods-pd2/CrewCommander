@@ -401,11 +401,15 @@ function CrewDeployables:apply_player_equipment(dep_id, amount)
 	pm._equipment.selections = pm._equipment.selections or {}
 	local slot = pm._equipment.selected_index or 1
 	self._borrowed_shaped_charge = (dep_id == "trip_mine")
+	self._swapped_equipment = (dep_id and dep_id ~= "none" and amount and amount > 0) and dep_id or nil
 
 	if dep_id and dep_id ~= "none" and amount and amount > 0 then
+		local eq_td = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
 		pm._equipment.selections[slot] = {
 			equipment = dep_id,
-			amount = { Application:digest_value(amount, true) }
+			amount = { Application:digest_value(amount, true) },
+			icon = eq_td and eq_td.icon,
+			use_function_name = eq_td and eq_td.use_function_name
 		}
 		pm._equipment.selected_index = slot
 		if pm.set_equipment_in_slot then
@@ -1075,6 +1079,17 @@ Hooks:Add("NetworkReceivedData", "CrewDeployables_NetRecv", function(sender, mes
 		if b_id then
 			CrewDeployables:apply_player_equipment(b_id, b_amt)
 			CrewDeployables:notify(string.format("Equipamento recebido do bot: %s (x%d).", CrewDeployables:get_deployable_label(b_id), b_amt), Color(0.52, 1, 0))
+		end
+	elseif messageType == "CrewCmd_PlaceSwapped" and Network and Network:is_server() then
+		local dep_id, x, y, z, yaw, pitch, roll = tostring(data):match("^([^;]+);([%-%d%.]+);([%-%d%.]+);([%-%d%.]+);([%-%d%.]+);([%-%d%.]+);([%-%d%.]+)$")
+		if dep_id and x and y and z then
+			local pos = Vector3(tonumber(x), tonumber(y), tonumber(z))
+			local rot = Rotation(tonumber(yaw) or 0, tonumber(pitch) or 0, tonumber(roll) or 0)
+			if dep_id == "trip_mine" and TripMineBase then
+				TripMineBase.spawn(pos, rot, false, sender)
+			else
+				CrewDeployables:spawn_deployable(dep_id, pos, rot, sender)
+			end
 		end
 	elseif messageType == "CrewCmd_Notify" and sender == 1 and Network and Network:is_client() then
 		CrewDeployables:notify(tostring(data))
