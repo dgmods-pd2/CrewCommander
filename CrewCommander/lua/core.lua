@@ -397,27 +397,46 @@ function CrewDeployables:apply_player_equipment(dep_id, amount)
 	if not pm then
 		return
 	end
-	local slot = (pm._equipment and pm._equipment.selected_index) or 1
-	if pm.clear_equipment then
-		pm:clear_equipment()
-	end
-	if managers.hud and managers.hud.remove_item then
-		pcall(managers.hud.remove_item, managers.hud, slot)
-	end
+	pm._equipment = pm._equipment or { selections = {} }
+	pm._equipment.selections = pm._equipment.selections or {}
+	local slot = pm._equipment.selected_index or 1
 	self._borrowed_shaped_charge = (dep_id == "trip_mine")
+
 	if dep_id and dep_id ~= "none" and amount and amount > 0 then
+		pm._equipment.selections[slot] = {
+			equipment = dep_id,
+			amount = { Application:digest_value(amount, true) }
+		}
+		pm._equipment.selected_index = slot
 		if pm.set_equipment_in_slot then
 			pcall(pm.set_equipment_in_slot, pm, dep_id, slot)
 		end
-		pm:add_equipment({
-			equipment = dep_id,
-			amount = amount,
-			slot = slot,
-			silent = false
-		})
+
+		local eq_td = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
+		if eq_td and managers.hud then
+			local hud_data = { icon = eq_td.icon, amount = amount }
+			if slot == 1 and managers.hud.set_deployable_equipment then
+				pcall(managers.hud.set_deployable_equipment, managers.hud, HUDManager.PLAYER_PANEL, hud_data)
+			end
+			if managers.hud.set_teammate_deployable_equipment_amount then
+				pcall(managers.hud.set_teammate_deployable_equipment_amount, managers.hud, HUDManager.PLAYER_PANEL, slot, hud_data)
+			end
+		end
+	else
+		local old_sel = pm._equipment.selections[slot]
+		local old_id = old_sel and old_sel.equipment
+		local old_td = old_id and tweak_data and tweak_data.equipments and tweak_data.equipments[old_id]
+		pm._equipment.selections[slot] = nil
+		if pm.set_equipment_in_slot then
+			pcall(pm.set_equipment_in_slot, pm, nil, slot)
+		end
+		if old_td and managers.hud and managers.hud.set_teammate_deployable_equipment_amount then
+			pcall(managers.hud.set_teammate_deployable_equipment_amount, managers.hud, HUDManager.PLAYER_PANEL, slot, { icon = old_td.icon, amount = 0 })
+		end
 	end
+
 	if pm.update_deployable_selection_to_peers then
-		pm:update_deployable_selection_to_peers()
+		pcall(pm.update_deployable_selection_to_peers, pm)
 	end
 end
 
@@ -440,13 +459,11 @@ function CrewDeployables:swap_equipment_with_bot(bot_unit)
 
 	local pm = managers.player
 	local slot = (pm and pm._equipment and pm._equipment.selected_index) or 1
-	local p_id = pm and pm:equipment_in_slot(slot) or "none"
+	local sel = pm and pm._equipment and pm._equipment.selections and pm._equipment.selections[slot]
+	local p_id = (sel and sel.equipment) or (pm and pm:equipment_in_slot(slot)) or "none"
 	local p_amount = 0
-	if p_id and p_id ~= "none" and pm._equipment and pm._equipment.selections and pm._equipment.selections[slot] then
-		local sel = pm._equipment.selections[slot]
-		if sel and sel.amount and sel.amount[1] then
-			p_amount = Application:digest_value(sel.amount[1], false) or 0
-		end
+	if p_id and p_id ~= "none" and sel and sel.amount and sel.amount[1] then
+		p_amount = Application:digest_value(sel.amount[1], false) or 0
 	end
 
 	local b_id = bot_eq.id or "none"
