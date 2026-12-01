@@ -660,7 +660,8 @@ function CrewManagementGui:create_deployable_button(panel, index)
 	local loadout = managers.blackmarket:henchman_loadout(index)
 	local char_loadout = BotWeapons:get_char_loadout(managers.menu_scene._picked_character_position[index])
 	local texture = loadout.deployable and managers.blackmarket:get_deployable_icon(loadout.deployable) or loadout.deployable_random and "guis/textures/pd2/dice_icon"
-	local text = loadout.deployable and managers.localization:to_upper_text(tweak_data.upgrades.definitions[loadout.deployable].name_id) or loadout.deployable_random and managers.localization:text("item_random") or ""
+	local dep_td = loadout.deployable and (tweak_data.blackmarket.deployables[loadout.deployable] or tweak_data.upgrades.definitions[loadout.deployable])
+	local text = dep_td and dep_td.name_id and managers.localization:to_upper_text(dep_td.name_id) or loadout.deployable_random and managers.localization:text("item_random") or ""
 	if loadout.deployable and CrewDeployables and CrewDeployables.get_default_charges_for_id then
 		local amt = CrewDeployables:get_default_charges_for_id(loadout.deployable)
 		if amt and amt > 0 then

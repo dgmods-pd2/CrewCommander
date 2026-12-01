@@ -488,7 +488,7 @@ if not BotWeapons then
 				end
 			end
 			-- check for invalid deployable
-			if loadout.deployable and not tweak_data.upgrades.definitions[loadout.deployable] then
+			if loadout.deployable and not (tweak_data.blackmarket.deployables[loadout.deployable] or tweak_data.equipments[loadout.deployable] or tweak_data.upgrades.definitions[loadout.deployable]) then
 				BLT:Log(LogLevel.WARN, "[BWE] Deployable " .. tostring(loadout.deployable) .. " does not exist, removed it from " .. char_name .. "!")
 				loadout.deployable = nil
 			end
@@ -655,7 +655,7 @@ if not BotWeapons then
 
 		visual_state.armor_id = tweak_data.blackmarket.armors[data.armor] and data.armor or visual_state.armor_id
 		visual_state.armor_skin = tweak_data.economy.armor_skins[data.skin] and data.skin or visual_state.armor_skin
-		visual_state.deployable_id = tweak_data.upgrades.definitions[data.equip] and data.equip or visual_state.deployable_id
+		visual_state.deployable_id = (tweak_data.blackmarket.deployables[data.equip] or tweak_data.equipments[data.equip] or tweak_data.upgrades.definitions[data.equip]) and data.equip or visual_state.deployable_id
 
 		managers.criminals:update_character_visual_state(data.name, visual_state)
 	end)
