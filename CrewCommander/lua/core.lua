@@ -373,6 +373,16 @@ function CrewDeployables:get_bot_index(bot_unit)
 	if not alive(bot_unit) then
 		return nil
 	end
+	if managers.criminals and managers.blackmarket and managers.blackmarket._global and managers.blackmarket._global._preferred_henchmen then
+		local char_name = managers.criminals:character_name_by_unit(bot_unit)
+		if char_name then
+			for i = 1, 3 do
+				if managers.blackmarket._global._preferred_henchmen[i] == char_name then
+					return i
+				end
+			end
+		end
+	end
 	for idx, b in ipairs(self:get_bot_list()) do
 		if b == bot_unit then
 			return idx
