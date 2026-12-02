@@ -357,9 +357,15 @@ function CrewDeployables:reset_charges()
 		[3] = get_charges(self.settings.bot_3)
 	}
 	self.bot_equipment = {}
+	self._bot_swapped_or_used = {}
 	for i = 1, 3 do
 		local loadout = managers.blackmarket and managers.blackmarket.henchman_loadout and managers.blackmarket:henchman_loadout(i)
 		local dep_id = loadout and loadout.deployable
+		if (not dep_id or dep_id == "") and managers.criminals and managers.blackmarket and managers.blackmarket._global and managers.blackmarket._global._preferred_henchmen then
+			local char_name = managers.blackmarket._global._preferred_henchmen[i]
+			local cl = char_name and managers.criminals.get_loadout_for and managers.criminals:get_loadout_for(char_name)
+			dep_id = cl and cl.deployable
+		end
 		if not dep_id or dep_id == "" then
 			local t = self.TYPES[self.settings["bot_" .. i]]
 			dep_id = t and t.id or "none"
@@ -399,7 +405,18 @@ function CrewDeployables:get_bot_equipment_info(bot_unit)
 	if not self.bot_equipment[idx] then
 		self:reset_charges()
 	end
-	return self.bot_equipment[idx], idx
+	local info = self.bot_equipment[idx]
+	if (not info or info.id == "none" or (info.amount or 0) <= 0) and not (self._bot_swapped_or_used and self._bot_swapped_or_used[idx]) then
+		local char_name = managers.criminals and managers.criminals:character_name_by_unit(bot_unit)
+		local cl = char_name and managers.criminals.get_loadout_for and managers.criminals:get_loadout_for(char_name)
+		local ch = char_name and managers.criminals.character_by_name and managers.criminals:character_by_name(char_name)
+		local dep_id = (cl and cl.deployable) or (ch and ch.visual_state and ch.visual_state.deployable_id)
+		if dep_id and dep_id ~= "" and dep_id ~= "none" then
+			info = { id = dep_id, amount = self:get_default_charges_for_id(dep_id) }
+			self.bot_equipment[idx] = info
+		end
+	end
+	return info, idx
 end
 
 function CrewDeployables:apply_player_equipment(dep_id, amount)
@@ -488,6 +505,8 @@ function CrewDeployables:swap_equipment_with_bot(bot_unit)
 	end
 
 	self:apply_player_equipment(b_id, b_amount)
+	self._bot_swapped_or_used = self._bot_swapped_or_used or {}
+	self._bot_swapped_or_used[idx] = true
 	self.bot_equipment[idx] = { id = p_id or "none", amount = p_amount }
 
 	if DEPLOYABLE_TO_IDX[p_id] then
