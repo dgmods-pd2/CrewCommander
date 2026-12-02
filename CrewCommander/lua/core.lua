@@ -431,19 +431,32 @@ function CrewDeployables:apply_player_equipment(dep_id, amount)
 	self._swapped_equipment = (dep_id and dep_id ~= "none" and amount and amount > 0) and dep_id or nil
 
 	if dep_id and dep_id ~= "none" and amount and amount > 0 then
-		local eq_td = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
-		pm._equipment.selections[slot] = {
-			equipment = dep_id,
-			amount = { Application:digest_value(amount, true) },
-			icon = eq_td and eq_td.icon,
-			use_function_name = eq_td and eq_td.use_function_name
-		}
-		pm._equipment.selected_index = slot
+		pm._equipment.selections[slot] = nil
 		if pm.set_equipment_in_slot then
 			pcall(pm.set_equipment_in_slot, pm, dep_id, slot)
 		end
-
+		if pm.add_equipment then
+			pcall(pm.add_equipment, pm, {
+				equipment = dep_id,
+				amount = amount,
+				slot = slot,
+				silent = true
+			})
+		end
 		local eq_td = tweak_data and tweak_data.equipments and tweak_data.equipments[dep_id]
+		if not pm._equipment.selections[slot] then
+			pm._equipment.selections[slot] = {
+				equipment = dep_id,
+				amount = { Application:digest_value(amount, true) },
+				icon = eq_td and eq_td.icon,
+				use_function_name = eq_td and eq_td.use_function_name
+			}
+		else
+			pm._equipment.selections[slot].equipment = dep_id
+			pm._equipment.selections[slot].amount = { Application:digest_value(amount, true) }
+		end
+		pm._equipment.selected_index = slot
+
 		if eq_td and managers.hud then
 			local hud_data = { icon = eq_td.icon, amount = amount }
 			if slot == 1 and managers.hud.set_deployable_equipment then

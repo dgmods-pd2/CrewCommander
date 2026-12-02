@@ -17,3 +17,25 @@ function PlayerManager:upgrade_value(category, upgrade, default, ...)
 	end
 	return orig_upgrade_value(self, category, upgrade, default, ...)
 end
+
+local orig_has_deployable_left = PlayerManager.has_deployable_left
+function PlayerManager:has_deployable_left(equipment, slot, ...)
+	local res = orig_has_deployable_left(self, equipment, slot, ...)
+	if (not res or res == 0) and CrewDeployables and CrewDeployables._swapped_equipment == equipment then
+		local sel = self:selected_equipment()
+		if sel and sel.equipment == equipment and sel.amount and sel.amount[1] then
+			local amt = Application:digest_value(sel.amount[1], false) or 0
+			if amt > 0 then
+				return amt
+			end
+		end
+	end
+	return res
+end
+
+local orig_use_selected_equipment = PlayerManager.use_selected_equipment
+function PlayerManager:use_selected_equipment(unit, ...)
+	local sel = self:selected_equipment()
+	log("[CrewCmd] use_selected_equipment: sel=" .. tostring(sel and sel.equipment) .. " swapped=" .. tostring(CrewDeployables and CrewDeployables._swapped_equipment))
+	return orig_use_selected_equipment(self, unit, ...)
+end
