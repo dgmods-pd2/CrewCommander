@@ -1,0 +1,34 @@
+{
+	"name": "Offline Lobby",
+	"description": "Mantém o jogador no lobby pré-jogo ao iniciar contratos no modo Offline (Singleplayer), igual ao modo Online, exibindo a equipe IA no lobby.",
+	"author": "dgmods",
+	"version": "1.1.0",
+	"blt_version": 2,
+	"color": "0.25 0.65 1.0",
+	"hooks": [
+		{
+			"hook_id": "lib/managers/menumanager",
+			"script_path": "lua/menumanager.lua"
+		},
+		{
+			"hook_id": "lib/managers/menumanagerpd2",
+			"script_path": "lua/menumanager.lua"
+		},
+		{
+			"hook_id": "lib/managers/menu/menunodegui",
+			"script_path": "lua/menumanager.lua"
+		},
+		{
+			"hook_id": "lib/managers/menu/menuscenemanager",
+			"script_path": "lua/menumanager.lua"
+		},
+		{
+			"hook_id": "lib/managers/menu/storymissionsgui",
+			"script_path": "lua/menumanager.lua"
+		},
+		{
+			"hook_id": "lib/states/ingamewaitingforplayers",
+			"script_path": "lua/menumanager.lua"
+		}
+	]
+}

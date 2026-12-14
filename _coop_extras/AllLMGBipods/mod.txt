@@ -1,0 +1,19 @@
+{
+	"name": "All LMG Bipods",
+	"description": "Libera o Lion's Bipod (e limites de câmera/posição de bipé) para todas as metralhadoras (LMGs) que não possuem bipé no Restoration Mod.",
+	"author": "dgmods",
+	"version": "1.0.0",
+	"blt_version": 2,
+	"priority": -100,
+	"color": "0.35 0.75 0.45",
+	"hooks": [
+		{
+			"hook_id": "lib/tweak_data/weapontweakdata",
+			"script_path": "lua/weapontweakdata.lua"
+		},
+		{
+			"hook_id": "lib/tweak_data/weaponfactorytweakdata",
+			"script_path": "lua/weaponfactorytweakdata.lua"
+		}
+	]
+}

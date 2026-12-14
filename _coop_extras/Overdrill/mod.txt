@@ -1,0 +1,25 @@
+{
+	"name": "Overdrill",
+	"description": "Overdrill for First World Bank (Solo/Stealth/Loud) sem bloqueio de conquistas",
+	"author": "Unity",
+	"version": "1.2",
+	"color": "1 1 1",
+	"image": "logo.png",
+	"hooks": [
+		{
+			"hook_id": "core/lib/managers/mission/coreelementcounter",
+			"script_path": "counter.lua"
+		}
+	],
+	"keybinds": [
+		{
+			"keybind_id": "Overdrill",
+			"name": "Overdrill",
+			"description": "Activate Overdrill",
+			"script_path": "Overdrill.lua",
+			"run_in_menu": false,
+			"run_in_game": true,
+			"localized": false
+		}
+	]
+}

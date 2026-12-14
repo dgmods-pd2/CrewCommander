@@ -1,0 +1,22 @@
+{
+	"name": "Valuable Loot Boxes",
+	"description": "0% caixas vazias: chance e teto de sacolas balanceados por mapa (12% Bank Heist, 25% Big Bank, 30% GO Bank) + Instant Cash de alto valor (~20k-30k no Mayhem).",
+	"author": "dgmods",
+	"version": "1.1.0",
+	"blt_version": 2,
+	"color": "0.95 0.78 0.20",
+	"hooks": [
+		{
+			"hook_id": "lib/units/props/smalllootbase",
+			"script_path": "lua/smalllootbase.lua"
+		},
+		{
+			"hook_id": "lib/managers/lootmanager",
+			"script_path": "lua/lootmanager.lua"
+		},
+		{
+			"hook_id": "lib/units/interactions/interactionext",
+			"script_path": "lua/interactionext.lua"
+		}
+	]
+}
