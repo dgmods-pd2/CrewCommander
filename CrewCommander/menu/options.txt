@@ -24,6 +24,15 @@
 			"func" : "CrewDeployablesBagCollect"
 		},
 		{
+			"type" : "keybind",
+			"id" : "cd_keybind_throw",
+			"title" : "cd_keybind_throw_title",
+			"description" : "cd_keybind_throw_desc",
+			"keybind_id" : "crew_deployables_throw",
+			"run_in_game" : true,
+			"func" : "CrewDeployablesThrow"
+		},
+		{
 			"type" : "divider",
 			"size" : 16
 		},

@@ -1,0 +1,39 @@
+{
+	"cd_options_menu_title" : "Crew Commander (AI Crew)",
+	"cd_options_menu_desc"  : "Tactical AI commands, bot deployables, upgrade shop and quick objective dispatch (Alt + F).",
+
+	"cd_keybind_deploy_title" : "Request Bot Deployable",
+	"cd_keybind_deploy_desc"  : "Aim at the ground (up to 15m) and press to make the closest available bot place their deployable.",
+
+	"cd_keybind_bag_collect_title" : "Bag Collection Mode",
+	"cd_keybind_bag_collect_desc"  : "Toggles continuous loot bagging (packs and drops bags on the ground) on the aimed bot or closest free bot.",
+
+	"cd_keybind_throw_title" : "Bot Utility Throwable",
+	"cd_keybind_throw_desc"  : "Orders the nearest bot to throw their non-lethal utility grenade toward your crosshair.",
+
+	"cd_keybind_area_shout_title" : "Area Intimidate Shout (Civilians)",
+	"cd_keybind_area_shout_desc"  : "18m radial command shout that alerts, stops, and drops nearby civilians (press 1-3x just like vanilla stages).",
+
+	"cd_bot_1_title" : "Bot 1 - Deployable",
+	"cd_bot_2_title" : "Bot 2 - Deployable",
+	"cd_bot_3_title" : "Bot 3 - Deployable",
+	"cd_bot_desc"  : "Sets which utility deployable this AI teammate brings into the heist.",
+
+	"cd_item_none" : "None",
+	"cd_item_doctor_bag" : "Doctor Bag",
+	"cd_item_ammo_bag" : "Ammo Bag",
+	"cd_item_grenade_crate" : "Ordnance Bag",
+	"cd_item_first_aid_kit" : "First Aid Kit",
+
+	"cd_upg_doctor_bag_title" : "[Shop] Upgrade Doctor Bag",
+	"cd_upg_doctor_bag_desc"  : "Lv.1 (2 charges) -> Lv.2 (4 charges) -> Lv.3 (2 bags x 4 charges).",
+
+	"cd_upg_ammo_bag_title" : "[Shop] Upgrade Ammo Bag",
+	"cd_upg_ammo_bag_desc"  : "Lv.1 (200%) -> Lv.2 (400%) -> Lv.3 (2 bags x 600% + Bulletstorm).",
+
+	"cd_upg_grenade_crate_title" : "[Shop] Upgrade Ordnance Bag",
+	"cd_upg_grenade_crate_desc"  : "Lv.1 (1 crate) -> Lv.2 (+1 extra charge) -> Lv.3 (2 crates max charges).",
+
+	"cd_upg_first_aid_kit_title" : "[Shop] Upgrade First Aid Kit",
+	"cd_upg_first_aid_kit_desc"  : "Lv.1 (4 kits) -> Lv.2 (7 kits + damage reduction) -> Lv.3 (14 kits + Uppers Aced)."
+}

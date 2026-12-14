@@ -8,6 +8,12 @@
 	"cd_keybind_bag_collect_title" : "Modo Recolhimento de Bags",
 	"cd_keybind_bag_collect_desc"  : "Ativa/desativa o recolhimento continuo de loot (empacota e joga no chao) no bot mirado ou no bot livre mais proximo.",
 
+	"cd_keybind_throw_title" : "Arremessavel Utilitario do Bot",
+	"cd_keybind_throw_desc"  : "Ordena o bot mais proximo a lancar sua granada nao letal na direcao da sua mira.",
+
+	"cd_keybind_area_shout_title" : "Grito Intimidador em Area (Civis)",
+	"cd_keybind_area_shout_desc"  : "Grito de comando em raio de 18m que alerta, para e manda todos os civis proximos deitarem (aperte 1-3x como no padrao do jogo).",
+
 	"cd_bot_1_title" : "Bot 1 - Utilitario",
 	"cd_bot_2_title" : "Bot 2 - Utilitario",
 	"cd_bot_3_title" : "Bot 3 - Utilitario",

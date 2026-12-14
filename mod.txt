@@ -1,0 +1,100 @@
+{
+  "blt_version": 2,
+  "name": "Crew Commander [DG Fork]",
+  "description": "Comandos taticos para a Equipe IA: solicite utilitarios (com loja de evolucoes) e envie bots para objetivos com Alt+F.",
+  "author": "Custom Coop Pack",
+  "version": "1.2.25",
+	"image": "logo.png",
+  "priority": 5,
+  "hooks": [
+    {
+      "hook_id": "lib/managers/menumanager",
+      "script_path": "lua/menumanager.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/menucomponentmanager",
+      "script_path": "lua/shop_gui.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/menucomponentmanager",
+      "script_path": "lua/loadout_gui.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/menucomponentmanager",
+      "script_path": "lua/briefing_crew_tab.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/missionbriefinggui",
+      "script_path": "lua/briefing_crew_tab.lua"
+    },
+    {
+      "hook_id": "lib/managers/playermanager",
+      "script_path": "lua/playermanager.lua"
+    },
+    {
+      "hook_id": "lib/managers/group_ai_states/groupaistatebase",
+      "script_path": "lua/groupaistatebase.lua"
+    },
+    {
+      "hook_id": "lib/units/beings/player/states/playerstandard",
+      "script_path": "lua/playerstandard.lua"
+    },
+    {
+      "hook_id": "lib/units/beings/player/playerequipment",
+      "script_path": "lua/playerequipment.lua"
+    },
+    {
+      "hook_id": "lib/units/equipment/sentry_gun/sentrygunbase",
+      "script_path": "lua/sentrygunbase.lua"
+    },
+    {
+      "hook_id": "lib/units/enemies/huskcopbrain",
+      "script_path": "lua/huskcopbrain.lua"
+    },
+    {
+      "hook_id": "lib/units/equipment/grenade_crate/grenadecratebase",
+      "script_path": "lua/grenadecratebase.lua"
+    },
+    {
+      "hook_id": "lib/managers/blackmarketmanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/criminalsmanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/blackmarketgui",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/crewmanagementgui",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/managers/menu/menuscenemanager",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/units/player_team/teamaimovement",
+      "script_path": "bot_weapons/mod.lua"
+    },
+    {
+      "hook_id": "lib/units/player_team/logics/teamailogicidle",
+      "script_path": "lua/teamailogicidle.lua"
+    },
+    {
+      "hook_id": "lib/network/base/networkpeer",
+      "script_path": "bot_weapons/mod.lua"
+    }
+  ],
+  "updates": [
+    {
+      "identifier": "CrewCommander",
+      "host": {
+        "meta": "https://raw.githubusercontent.com/dgmods-pd2/CrewCommander/main/updates/meta.json"
+      }
+    }
+  ],
+  "contact": "https://github.com/dgmods-pd2/CrewCommander"
+}

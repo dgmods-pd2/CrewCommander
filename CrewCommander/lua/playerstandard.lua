@@ -34,9 +34,48 @@ local function is_alt_down()
 	return kb and (kb:down(Idstring("left alt")) or kb:down(Idstring("right alt")))
 end
 
+local function is_shift_down()
+	local kb = Input and Input:keyboard()
+	return kb and (kb:down(Idstring("left shift")) or kb:down(Idstring("right shift")))
+end
+
+local orig_check_firemode = PlayerStandard._check_action_weapon_firemode
+function PlayerStandard:_check_action_weapon_firemode(t, input, ...)
+	if is_shift_down() then
+		return false
+	end
+	return orig_check_firemode(self, t, input, ...)
+end
+
 local orig_update = PlayerStandard.update
 function PlayerStandard:update(t, dt, ...)
 	orig_update(self, t, dt, ...)
+
+	local kb = Input and Input:keyboard()
+	if is_shift_down() and kb and kb:pressed(Idstring("v")) then
+		if CrewDeployables and CrewDeployables.area_intimidate_shout then
+			CrewDeployables:area_intimidate_shout()
+		end
+		return
+	end
+	if is_shift_down() and kb and kb:pressed(Idstring("f9")) then
+		local reloaded = {}
+		if CrewDeployables and CrewDeployables.path then
+			pcall(dofile, CrewDeployables.path .. "lua/core.lua")
+			pcall(dofile, CrewDeployables.path .. "lua/bot_modal.lua")
+			pcall(dofile, CrewDeployables.path .. "lua/hud_status.lua")
+			table.insert(reloaded, "CrewCommander")
+		end
+		if Keepers and Keepers.path then
+			_G[Keepers.path .. "\tlib/managers/menumanager"] = nil
+			pcall(dofile, Keepers.path .. "lua/menumanager.lua")
+			table.insert(reloaded, "Keepers")
+		end
+		if managers.hud then
+			managers.hud:show_hint({ text = "Hot Reload OK: " .. table.concat(reloaded, " + ") })
+		end
+		return
+	end
 
 	local ctrl = self._controller
 	if is_alt_down() and ctrl and ctrl:get_input_pressed("interact") then

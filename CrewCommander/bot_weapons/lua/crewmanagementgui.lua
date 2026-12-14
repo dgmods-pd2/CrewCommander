@@ -171,7 +171,7 @@ function CrewManagementGui:init(ws, fullscreen_ws, node)
 		info_panel:set_left(loadout_text:right())
 	end
 
-	self._item_h = (back_button:top() - 18 - self._1_panel:top()) / 7
+	self._item_h = (back_button:top() - 18 - self._1_panel:top()) / 8
 	self._image_max_h = math.min(self._item_h * 0.65, 96)
 
 	self:create_character_button(self._1_panel, 1)
@@ -189,6 +189,10 @@ function CrewManagementGui:init(ws, fullscreen_ws, node)
 	self:create_deployable_button(self._1_panel, 1)
 	self:create_deployable_button(self._2_panel, 2)
 	self:create_deployable_button(self._3_panel, 3)
+	self:new_row()
+	self:create_throwable_button(self._1_panel, 1)
+	self:create_throwable_button(self._2_panel, 2)
+	self:create_throwable_button(self._3_panel, 3)
 	self:new_row()
 	self:create_armor_button(self._1_panel, 1)
 	self:create_armor_button(self._2_panel, 2)
@@ -701,6 +705,55 @@ function CrewManagementGui:open_deployables_category_menu(henchman_index)
 		updated_texts[4].text = desc
 	end
 	managers.menu:open_node("blackmarket_node", {new_node_data})
+end
+
+local orig_open_deployables_category_menu = CrewManagementGui.open_deployables_category_menu
+function CrewManagementGui:open_deployables_category_menu(henchman_index)
+	if managers.menu and managers.menu.open_node and CrewDeployables then
+		local active_menu = managers.menu:active_menu()
+		local has_node = active_menu and active_menu.logic and active_menu.logic._data and active_menu.logic._data._nodes and active_menu.logic._data._nodes["crew_commander_loadout"]
+		if has_node then
+			CrewDeployables._pending_loadout_open = { bot_index = henchman_index or 1, category = "deployable" }
+			managers.menu:open_node("crew_commander_loadout")
+			return
+		end
+	end
+	if orig_open_deployables_category_menu then
+		return orig_open_deployables_category_menu(self, henchman_index)
+	end
+end
+
+local orig_open_ability_menu = CrewManagementGui.open_ability_menu
+function CrewManagementGui:open_ability_menu(henchman_index)
+	if managers.menu and managers.menu.open_node and CrewDeployables then
+		local active_menu = managers.menu:active_menu()
+		local has_node = active_menu and active_menu.logic and active_menu.logic._data and active_menu.logic._data._nodes and active_menu.logic._data._nodes["crew_commander_loadout"]
+		if has_node then
+			CrewDeployables._pending_loadout_open = { bot_index = henchman_index or 1, category = "ability" }
+			managers.menu:open_node("crew_commander_loadout")
+			return
+		end
+	end
+	if orig_open_ability_menu then
+		return orig_open_ability_menu(self, henchman_index)
+	end
+end
+
+local orig_open_skill_menu = CrewManagementGui.open_skill_menu
+function CrewManagementGui:open_skill_menu(params)
+	local henchman_index = type(params) == "table" and params[2] or params
+	if managers.menu and managers.menu.open_node and CrewDeployables then
+		local active_menu = managers.menu:active_menu()
+		local has_node = active_menu and active_menu.logic and active_menu.logic._data and active_menu.logic._data._nodes and active_menu.logic._data._nodes["crew_commander_loadout"]
+		if has_node then
+			CrewDeployables._pending_loadout_open = { bot_index = henchman_index or 1, category = "skill" }
+			managers.menu:open_node("crew_commander_loadout")
+			return
+		end
+	end
+	if orig_open_skill_menu then
+		return orig_open_skill_menu(self, params)
+	end
 end
 
 function CrewManagementGui:populate_deployables(henchman_index, data, gui)
@@ -1363,4 +1416,68 @@ end
 function CrewManagementGui:reload()
 	managers.menu_component:close_crew_management_gui()
 	managers.menu_component:create_crew_management_gui(self._node)
+end
+
+function CrewManagementGui:create_throwable_button(panel, index)
+	local proj_id = CrewDeployables and CrewDeployables.get_bot_throwable and CrewDeployables:get_bot_throwable(index) or "none"
+	local def = CrewDeployables and CrewDeployables.BOT_THROWABLES and CrewDeployables.BOT_THROWABLES[proj_id]
+	local texture = def and CrewDeployables:get_throwable_icon(proj_id)
+	local text = def and def.name or ""
+	local cat_text = "ARREMESAVEL"
+	local fallback = "NENHUM"
+	return CrewManagementGuiLoadoutItem:new(self, panel, texture and {texture = texture, layer = 1} or fallback, text, cat_text, callback(self, self, "open_throwable_menu", index), callback(self, self, "previous_throwable", index), callback(self, self, "next_throwable", index))
+end
+
+function CrewManagementGui:open_throwable_menu(henchman_index)
+	if managers.menu and managers.menu.open_node and CrewDeployables then
+		local active_menu = managers.menu:active_menu()
+		local has_node = active_menu and active_menu.logic and active_menu.logic._data and active_menu.logic._data._nodes and active_menu.logic._data._nodes["crew_commander_loadout"]
+		if has_node then
+			CrewDeployables._pending_loadout_open = { bot_index = henchman_index or 1, category = "throwable" }
+			managers.menu:open_node("crew_commander_loadout")
+			return
+		end
+	end
+end
+
+function CrewManagementGui:previous_throwable(henchman_index)
+	if not CrewDeployables then return end
+	local order = { "none" }
+	for _, id in ipairs(CrewDeployables.BOT_THROWABLE_ORDER or {}) do
+		table.insert(order, id)
+	end
+	local cur = CrewDeployables:get_bot_throwable(henchman_index)
+	local idx = table.get_vector_index(order, cur) or 1
+	local prev_idx = idx > 1 and (idx - 1) or #order
+	CrewDeployables:set_bot_throwable(henchman_index, order[prev_idx])
+	return self:reload()
+end
+
+function CrewManagementGui:next_throwable(henchman_index)
+	if not CrewDeployables then return end
+	local order = { "none" }
+	for _, id in ipairs(CrewDeployables.BOT_THROWABLE_ORDER or {}) do
+		table.insert(order, id)
+	end
+	local cur = CrewDeployables:get_bot_throwable(henchman_index)
+	local idx = table.get_vector_index(order, cur) or 1
+	local next_idx = idx < #order and (idx + 1) or 1
+	CrewDeployables:set_bot_throwable(henchman_index, order[next_idx])
+	return self:reload()
+end
+
+local orig_open_armor_category_menu = CrewManagementGui.open_armor_category_menu
+function CrewManagementGui:open_armor_category_menu(henchman_index)
+	if managers.menu and managers.menu.open_node and CrewDeployables then
+		local active_menu = managers.menu:active_menu()
+		local has_node = active_menu and active_menu.logic and active_menu.logic._data and active_menu.logic._data._nodes and active_menu.logic._data._nodes["crew_commander_loadout"]
+		if has_node then
+			CrewDeployables._pending_loadout_open = { bot_index = henchman_index or 1, category = "suit" }
+			managers.menu:open_node("crew_commander_loadout")
+			return
+		end
+	end
+	if orig_open_armor_category_menu then
+		return orig_open_armor_category_menu(self, henchman_index)
+	end
 end

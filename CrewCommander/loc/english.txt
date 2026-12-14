@@ -8,6 +8,12 @@
 	"cd_keybind_bag_collect_title" : "Bag Collection Mode",
 	"cd_keybind_bag_collect_desc"  : "Toggles continuous loot bagging (packs and drops bags on the ground) on the aimed bot or closest free bot.",
 
+	"cd_keybind_throw_title" : "Bot Utility Throwable",
+	"cd_keybind_throw_desc"  : "Orders the nearest bot to throw their non-lethal utility grenade toward your crosshair.",
+
+	"cd_keybind_area_shout_title" : "Area Intimidate Shout (Civilians)",
+	"cd_keybind_area_shout_desc"  : "18m radial command shout that alerts, stops, and drops nearby civilians (press 1-3x just like vanilla stages).",
+
 	"cd_bot_1_title" : "Bot 1 - Deployable",
 	"cd_bot_2_title" : "Bot 2 - Deployable",
 	"cd_bot_3_title" : "Bot 3 - Deployable",
